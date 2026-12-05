@@ -54,6 +54,16 @@
 
 `device` 示例：`tyfza1`（默认主用）、`all`、`pt1500`、`pt1500-h10`、`pt1500-h10,tyfza1`。
 
+## 产物命名
+
+固件文件名带机型和编译日期：
+
+```text
+<device>-<YYYYMMDD>-sysupgrade.itb
+```
+
+例如 `tyfza1-20261205-sysupgrade.itb`、`pt1500-h10-20261205-sysupgrade.itb`。
+
 > 需要把全量 `.apk` 打包成 zip 时，把 `build.yml` 里 `PACKAGE_ZIP` 改成 `'true'`。
 
 ## 目录结构
