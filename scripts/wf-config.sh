@@ -72,6 +72,11 @@ fi
 grep -qx "CONFIG_TARGET_${TARGET}_${SUBTARGET}_DEVICE_${PROFILE}=y" .config \
   || die "device profile not selected: ${PROFILE}"
 
+# Save the generated config before assertions so failed runs still upload it.
+cp -f .config "$OUT/Config-${DEVICE_ID}.txt"
+[ -f tmp/.targetinfo ] && cp -f tmp/.targetinfo "$OUT/targetinfo.txt"
+[ -f tmp/.packageinfo ] && cp -f tmp/.packageinfo "$OUT/packageinfo.txt"
+
 for p in ${KEY_PACKAGES:-}; do
   grep -qx "CONFIG_PACKAGE_${p}=y" .config \
     || die "key package not enabled: ${p}"
@@ -104,12 +109,36 @@ else
     case "$p" in -*) continue ;; esac
     p=${p%%:*}
     checked=$((checked + 1))
-    if grep -qx "CONFIG_PACKAGE_${p}=y" .config; then
+
+    # Some DEVICE_PACKAGES entries are virtual packages. Accept any provider
+    # selected by defconfig instead of looking only for CONFIG_PACKAGE_<name>.
+    case "$p" in
+      tc)              providers="tc tc-tiny tc-bpf tc-full" ;;
+      mtr)             providers="mtr mtr-nojson mtr-json" ;;
+      conntrack-tools) providers="conntrack-tools conntrack conntrackd" ;;
+      *)               providers="$p" ;;
+    esac
+
+    found=0
+    mod=0
+    for prov in $providers; do
+      if grep -qx "CONFIG_PACKAGE_${prov}=y" .config; then
+        found=1
+        break
+      fi
+      if grep -qx "CONFIG_PACKAGE_${prov}=m" .config; then
+        mod=1
+      fi
+    done
+
+    if [ "$found" -eq 1 ]; then
       continue
-    elif grep -qx "CONFIG_PACKAGE_${p}=m" .config; then
+    elif [ "$mod" -eq 1 ]; then
       modonly="$modonly $p"
     else
       missing="$missing $p"
+      warn "missing package ${p}; related config lines:"
+      grep -E "^CONFIG_PACKAGE_(${providers// /|})=" .config || true
     fi
   done
   [ -z "$modonly" ] || warn "device packages built as =m (not installed by default):$modonly"
@@ -144,9 +173,8 @@ if [ -n "${EXTRA_PACKAGES:-}" ]; then
   done
 fi
 
+# Refresh the saved config after the optional extra-package round.
 cp -f .config "$OUT/Config-${DEVICE_ID}.txt"
-[ -f tmp/.targetinfo ] && cp -f tmp/.targetinfo "$OUT/targetinfo.txt"
-[ -f tmp/.packageinfo ] && cp -f tmp/.packageinfo "$OUT/packageinfo.txt"
 
 log "config OK: ${DEVICE_ID} / ${PROFILE}"
 grep -E '^CONFIG_TARGET_(BOARD|SUBTARGET|.*DEVICE_)' .config | head -20 || true
