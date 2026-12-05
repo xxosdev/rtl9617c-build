@@ -25,6 +25,10 @@ cd "$ROOT"
   || die "device DTS not found: target/linux/${TARGET}/dts/${DTS}.dts"
 
 write_base() {
+  # Re-adding target/device lines after a defconfig produces "changes choice
+  # state" overrides. Strip the previous selection before appending.
+  [ -f .config ] || : > .config
+  sed -i "/^CONFIG_TARGET_${TARGET}=/d; /^CONFIG_TARGET_${TARGET}_${SUBTARGET}=/d; /^CONFIG_TARGET_${TARGET}_${SUBTARGET}_DEVICE_/d" .config
   cat "$COMMON" >> .config
   [ -f "$DEVCFG" ] && cat "$DEVCFG" >> .config
   {
@@ -48,7 +52,7 @@ run_defconfig "1/2"
 write_base
 run_defconfig "2/2"
 
-bash "$(dirname "$0")/wf-cache.sh" fix-info "$ROOT"
+bash "$GITHUB_WORKSPACE/scripts/wf-cache.sh" fix-info "$ROOT"
 
 if [ "${USE_CCACHE:-false}" = "true" ]; then
   sed -i '/^CONFIG_CCACHE=/d; /^# CONFIG_CCACHE is not set/d' .config

@@ -37,15 +37,17 @@ for feed in feeds/*; do
 done
 
 # openwrt-fttr declares Kconfig symbols that depend on PACKAGE_openwrt-fttr
-# while the package also depends on those symbols. Drop the two conditional
-# terms so defconfig stops reporting recursive dependencies.
+# while the package also depends on those symbols. Replace the platform-specific
+# DEPENDS with a minimal set so defconfig stops reporting recursive dependencies.
 FTTR_MK="feeds/rtl9617c/openwrt-fttr/fttr/Makefile"
 if [ -f "$FTTR_MK" ]; then
-  sed -i \
-    -e 's|+FTTR_PLATFORM_FIBERHOME_AN4475_G2:kmod-fiberhome-fsl ||g' \
-    -e 's|+FTTR_PLATFORM_FIBERHOME_AN4475_G2:ip-full ||g' \
-    "$FTTR_MK"
+  sed -i -E 's|^[[:space:]]*DEPENDS:=.*|  DEPENDS:=$(RUST_ARCH_DEPENDS) +libuci +uci +ubus +firewall4 +dnsmasq|' "$FTTR_MK"
 fi
+
+# luci-app-fwknopd creates an upstream Kconfig cycle:
+#   fwknopd -> luci-app-fwknopd -> FWKNOPD_GPG -> fwknopd
+# RTL9617C images do not use it; drop the LuCI app before feeds install.
+find feeds/luci -type d -name 'luci-app-fwknopd' -exec rm -rf {} + 2>/dev/null || true
 
 log "feeds install -a"
 ./scripts/feeds install -a
