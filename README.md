@@ -14,9 +14,9 @@
 
 | 机型 | Device ID | Profile | 说明 |
 |---|---|---|---|
+| 天邑 TYFZA1 2.5G | `tyfza1` | `tianyi_tyfza1_2p5g` | **默认主用**，Wi-Fi 6 WFO |
 | 友华 PT1500-H10 2.5G | `pt1500-h10` | `youhua_pt1500_h10_2p5g` | 带 FXS 电话口 |
 | 友华 PT1500-H01 2.5G | `pt1500-h01` | `youhua_pt1500_h01_2p5g` | 无电话口 |
-| 天邑 TYFZA1 2.5G | `tyfza1` | `tianyi_tyfza1_2p5g` | Wi-Fi 6 WFO |
 
 分组：`pt1500` = H10 + H01，`tyfza1` = TYFZA1，`all` = 全部。
 
@@ -42,7 +42,7 @@
 | `source_ref` | 分支 / Tag / SHA | `master` |
 | `packages_source` | `fork` / `upstream` / `source-default` / `custom` | `fork` |
 | `packages_repo` | `packages_source=custom` 时的 `owner/repo` | 空 |
-| `device` | `all` / 分组 / 单机型 / 逗号组合 | `all` |
+| `device` | `all` / 分组 / 单机型 / 逗号组合 | `tyfza1` |
 | `mode` | `firmware` / `validate` / `toolchain` | `firmware` |
 | `plugins_mode` | `manifest` / `none` | `manifest` |
 | `extra_packages` | 额外包，空格分隔；`-pkg` 表示关闭 | 空 |
@@ -52,7 +52,7 @@
 | `use_ccache` | 启用 ccache 缓存 | `false` |
 | `ssh` | 开启 SSH 调试（仅仓库所有者） | `false` |
 
-`device` 示例：`all`、`pt1500`、`pt1500-h10`、`pt1500-h10,tyfza1`。
+`device` 示例：`tyfza1`（默认主用）、`all`、`pt1500`、`pt1500-h10`、`pt1500-h10,tyfza1`。
 
 > 需要把全量 `.apk` 打包成 zip 时，把 `build.yml` 里 `PACKAGE_ZIP` 改成 `'true'`。
 

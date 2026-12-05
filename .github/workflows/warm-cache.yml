@@ -37,7 +37,7 @@ on:
         description: 'Representative device (toolchain is shared)'
         required: true
         type: string
-        default: 'pt1500-h10'
+        default: 'tyfza1'
       ignore_cache:
         description: 'Ignore caches and rebuild'
         required: false
@@ -64,7 +64,7 @@ jobs:
       source_ref: ${{ inputs.source_ref || 'master' }}
       packages_source: ${{ inputs.packages_source || 'fork' }}
       packages_repo: ${{ inputs.packages_repo || '' }}
-      device: ${{ inputs.device || 'pt1500-h10' }}
+      device: ${{ inputs.device || 'tyfza1' }}
       mode: toolchain
       plugins_mode: manifest
       extra_packages: ''

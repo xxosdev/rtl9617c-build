@@ -15,7 +15,13 @@ cd "$ROOT"
 IMGDIR="bin/targets/${TARGET}/${SUBTARGET}"
 [ -d "$IMGDIR" ] || die "image directory not found: $IMGDIR"
 IMG="$IMGDIR/${IMAGE}"
-[ -s "$IMG" ] || die "image missing or empty: $IMG"
+if [ ! -s "$IMG" ]; then
+  # OpenWrt prefixes the image with the device/profile name, e.g.
+  # openwrt-...-sysupgrade.itb. Accept any sysupgrade.itb in the directory.
+  IMG=$(find "$IMGDIR" -maxdepth 1 -type f -name '*sysupgrade.itb' -print -quit 2>/dev/null || true)
+fi
+[ -n "$IMG" ] && [ -s "$IMG" ] \
+  || die "image missing or empty (looked for ${IMAGE} and *sysupgrade.itb in ${IMGDIR})"
 log "image: $IMG ($(du -h "$IMG" | cut -f1))"
 
 # Checksums (firmware directory only).

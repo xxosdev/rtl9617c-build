@@ -40,7 +40,7 @@ on:
         description: 'Device: all / group / id / comma list'
         required: true
         type: string
-        default: 'all'
+        default: 'tyfza1'
       mode:
         description: 'firmware / validate / toolchain'
         required: true
@@ -109,7 +109,7 @@ on:
       device:
         type: string
         required: false
-        default: all
+        default: tyfza1
       mode:
         type: string
         required: false
