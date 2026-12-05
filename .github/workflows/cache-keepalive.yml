@@ -1,0 +1,89 @@
+name: Keep Caches Alive
+
+# GitHub Actions evicts caches that have not been accessed for 7 days.
+# Restore the newest cache of each family every 3 days to refresh access time.
+
+on:
+  schedule:
+    - cron: '0 0 */3 * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'List cache families only'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  enum:
+    name: List cache families
+    runs-on: ubuntu-24.04
+    outputs:
+      keys: ${{ steps.list.outputs.keys }}
+      count: ${{ steps.list.outputs.count }}
+    steps:
+      - name: Checkout build assets
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: List newest cache per family
+        id: list
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/wf-cache.sh keepalive-list
+
+  touch:
+    name: Touch ${{ matrix.key }}
+    needs: enum
+    if: needs.enum.outputs.count != '0' && inputs.dry_run != true
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        key: ${{ fromJson(needs.enum.outputs.keys) }}
+    steps:
+      - name: Prepare cache directories
+        run: |
+          mkdir -p /workdir/openwrt/dl \
+                   /workdir/openwrt/.ccache \
+                   /workdir/openwrt/staging_dir/host \
+                   /workdir/openwrt/staging_dir/hostpkg
+
+      - name: Restore dl cache
+        if: startsWith(matrix.key, 'rtl9617c-dl-')
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: /workdir/openwrt/dl
+          key: ${{ matrix.key }}
+
+      - name: Restore toolchain cache
+        if: startsWith(matrix.key, 'rtl9617c-tc-')
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: |
+            /workdir/openwrt/staging_dir/host
+            /workdir/openwrt/staging_dir/hostpkg
+            /workdir/openwrt/staging_dir/toolchain-*
+          key: ${{ matrix.key }}
+
+      - name: Restore ccache
+        if: startsWith(matrix.key, 'rtl9617c-cc-')
+        uses: actions/cache/restore@v5
+        continue-on-error: true
+        with:
+          path: /workdir/openwrt/.ccache
+          key: ${{ matrix.key }}
+
+      - name: Result
+        if: always()
+        run: |
+          echo "Touched cache key: ${{ matrix.key }}"
+          du -sh /workdir/openwrt 2>/dev/null || true

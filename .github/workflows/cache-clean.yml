@@ -1,0 +1,71 @@
+name: Cache Clean
+
+# Modes:
+#   rollover : keep only the newest generation of each cache family (default)
+#   prefix   : delete caches whose key starts with the given prefix
+#   all      : delete all caches and the cache-backup release
+#   runs     : delete old workflow runs, keep the newest N
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Clean mode'
+        required: true
+        type: choice
+        default: rollover
+        options: [rollover, prefix, all, runs]
+      prefix:
+        description: 'Key prefix (mode=prefix)'
+        required: false
+        type: string
+        default: ''
+      keep_runs:
+        description: 'Keep newest N runs (mode=runs)'
+        required: false
+        type: string
+        default: '5'
+  schedule:
+    - cron: '20 4 * * 1'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  clean:
+    name: Clean
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CACHE_RELEASE: cache-backup
+      MODE: ${{ inputs.mode || 'rollover' }}
+      PREFIX: ${{ inputs.prefix || '' }}
+      KEEP_RUNS: ${{ inputs.keep_runs || '5' }}
+    steps:
+      - name: Checkout build assets
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Show caches before
+        continue-on-error: true
+        run: |
+          echo "### Before"
+          gh cache list -R "$GITHUB_REPOSITORY" --limit 200 \
+            --json key,sizeInBytes,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[]
+                  | "\(.createdAt[0:16]) \(.sizeInBytes/1048576|floor)MB \(.key)"'
+
+      - name: Clean
+        run: bash scripts/wf-cache.sh clean
+
+      - name: Show caches after
+        if: always()
+        continue-on-error: true
+        run: |
+          echo "### After"
+          gh cache list -R "$GITHUB_REPOSITORY" --limit 200 \
+            --json key,sizeInBytes,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[]
+                  | "\(.createdAt[0:16]) \(.sizeInBytes/1048576|floor)MB \(.key)"'

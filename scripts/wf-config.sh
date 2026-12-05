@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Build .config from common + device config, run defconfig and assert the result.
+set -euo pipefail
+source "$(dirname "$0")/lib.sh"
+
+ROOT="${1:-${WRT_DIR:?}}"
+META="$GITHUB_WORKSPACE/devices/${DEVICE_ID}.conf"
+[ -f "$META" ] || die "device metadata not found: $META"
+# shellcheck disable=SC1090
+source "$META"
+: "${PROFILE:?}" "${TARGET:?}" "${SUBTARGET:?}"
+
+COMMON="$GITHUB_WORKSPACE/configs/common.config"
+DEVCFG="$GITHUB_WORKSPACE/configs/devices/${DEVICE_ID}.config"
+OUT="$GITHUB_WORKSPACE/out"
+LOG="$OUT/defconfig.log"
+mkdir -p "$OUT"
+: > "$LOG"
+
+cd "$ROOT"
+
+[ -f "target/linux/${TARGET}/image/Makefile" ] \
+  || die "target image Makefile not found: target/linux/${TARGET}/image/Makefile"
+[ -f "target/linux/${TARGET}/dts/${DTS}.dts" ] \
+  || die "device DTS not found: target/linux/${TARGET}/dts/${DTS}.dts"
+
+write_base() {
+  cat "$COMMON" >> .config
+  [ -f "$DEVCFG" ] && cat "$DEVCFG" >> .config
+  {
+    echo "CONFIG_TARGET_${TARGET}=y"
+    echo "CONFIG_TARGET_${TARGET}_${SUBTARGET}=y"
+    echo "CONFIG_TARGET_${TARGET}_${SUBTARGET}_DEVICE_${PROFILE}=y"
+  } >> .config
+}
+
+run_defconfig() {
+  local round="$1"
+  log "make defconfig (${round})"
+  if ! make defconfig 2>&1 | tee -a "$LOG"; then
+    die "make defconfig failed; see $LOG"
+  fi
+}
+
+rm -f .config
+write_base
+run_defconfig "1/2"
+write_base
+run_defconfig "2/2"
+
+bash "$(dirname "$0")/wf-cache.sh" fix-info "$ROOT"
+
+if [ "${USE_CCACHE:-false}" = "true" ]; then
+  sed -i '/^CONFIG_CCACHE=/d; /^# CONFIG_CCACHE is not set/d' .config
+  echo 'CONFIG_CCACHE=y' >> .config
+  if [ ! -x staging_dir/host/bin/ccache ]; then
+    log "installing ccache host tool"
+    if ! make tools/ccache/install -j"$(nproc)" >> "$LOG" 2>&1; then
+      warn "ccache install failed; disabling CONFIG_CCACHE"
+      sed -i 's/^CONFIG_CCACHE=y/# CONFIG_CCACHE is not set/' .config
+    fi
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+# Assertions
+# ---------------------------------------------------------------------------
+grep -qx "CONFIG_TARGET_${TARGET}_${SUBTARGET}_DEVICE_${PROFILE}=y" .config \
+  || die "device profile not selected: ${PROFILE}"
+
+for p in ${KEY_PACKAGES:-}; do
+  grep -qx "CONFIG_PACKAGE_${p}=y" .config \
+    || die "key package not enabled: ${p}"
+  log "OK package: $p"
+done
+
+for p in ${FORBIDDEN_PACKAGES:-}; do
+  if grep -qE "^CONFIG_PACKAGE_${p}=(y|m)$" .config; then
+    die "forbidden package enabled: ${p}"
+  fi
+done
+
+# Device package closure: everything in Target-Profile-Packages must be
+# selected, otherwise image assembly fails late in target/linux/install.
+TI="tmp/.targetinfo"
+[ -f "$TI" ] || die "missing $TI; defconfig did not produce target metadata"
+DEVPKGS=$(awk -v p="DEVICE_${PROFILE}" '
+  $0 == "Target-Profile: " p { f = 1; next }
+  f && /^Target-Profile:/ { f = 0 }
+  f && /^Target-Profile-Packages:/ { sub(/^Target-Profile-Packages:[ \t]*/, ""); print; exit }
+' "$TI")
+
+if [ -z "$DEVPKGS" ]; then
+  warn "no Target-Profile-Packages found for DEVICE_${PROFILE}"
+else
+  missing=""
+  modonly=""
+  checked=0
+  for p in $DEVPKGS; do
+    case "$p" in -*) continue ;; esac
+    p=${p%%:*}
+    checked=$((checked + 1))
+    if grep -qx "CONFIG_PACKAGE_${p}=y" .config; then
+      continue
+    elif grep -qx "CONFIG_PACKAGE_${p}=m" .config; then
+      modonly="$modonly $p"
+    else
+      missing="$missing $p"
+    fi
+  done
+  [ -z "$modonly" ] || warn "device packages built as =m (not installed by default):$modonly"
+  [ -z "$missing" ] || die "device packages not selected:$missing"
+  log "device package closure OK (${checked} entries)"
+fi
+
+# ---------------------------------------------------------------------------
+# Optional one-off extra packages.
+# ---------------------------------------------------------------------------
+if [ -n "${EXTRA_PACKAGES:-}" ]; then
+  for p in $EXTRA_PACKAGES; do
+    case "$p" in
+      -*)
+        sym="${p#-}"
+        sed -i "/^CONFIG_PACKAGE_${sym}=/d; /^# CONFIG_PACKAGE_${sym} is not set$/d" .config
+        echo "# CONFIG_PACKAGE_${sym} is not set" >> .config
+        ;;
+      *)
+        sym="$p"
+        sed -i "/^CONFIG_PACKAGE_${sym}=/d; /^# CONFIG_PACKAGE_${sym} is not set$/d" .config
+        echo "CONFIG_PACKAGE_${sym}=y" >> .config
+        ;;
+    esac
+  done
+  run_defconfig "extra"
+  for p in $EXTRA_PACKAGES; do
+    case "$p" in
+      -*) sym="${p#-}"; grep -qx "# CONFIG_PACKAGE_${sym} is not set" .config || die "failed to disable ${sym}" ;;
+      *)  sym="$p";     grep -qx "CONFIG_PACKAGE_${sym}=y" .config || die "failed to enable ${sym}" ;;
+    esac
+  done
+fi
+
+cp -f .config "$OUT/Config-${DEVICE_ID}.txt"
+[ -f tmp/.targetinfo ] && cp -f tmp/.targetinfo "$OUT/targetinfo.txt"
+[ -f tmp/.packageinfo ] && cp -f tmp/.packageinfo "$OUT/packageinfo.txt"
+
+log "config OK: ${DEVICE_ID} / ${PROFILE}"
+grep -E '^CONFIG_TARGET_(BOARD|SUBTARGET|.*DEVICE_)' .config | head -20 || true

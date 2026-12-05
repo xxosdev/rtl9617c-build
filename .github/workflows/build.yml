@@ -1,0 +1,513 @@
+name: Build RTL9617C Firmware
+
+# Single firmware entry point.
+#   - Devices come from devices/*.conf; nothing is hard-coded here.
+#   - One matrix job per device, sharing the toolchain cache.
+#   - mode=validate checks config only; mode=toolchain warms the cache.
+#   - warm-cache.yml calls this workflow through workflow_call.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Source repository'
+        required: true
+        type: choice
+        default: fork
+        options: [fork, upstream, custom]
+      source_repo:
+        description: 'Custom source owner/repo (source=custom)'
+        required: false
+        type: string
+        default: ''
+      source_ref:
+        description: 'Source branch / tag / SHA'
+        required: true
+        type: string
+        default: 'master'
+      packages_source:
+        description: 'rtl9617c packages feed'
+        required: true
+        type: choice
+        default: fork
+        options: [fork, upstream, source-default, custom]
+      packages_repo:
+        description: 'Custom packages owner/repo (packages_source=custom)'
+        required: false
+        type: string
+        default: ''
+      device:
+        description: 'Device: all / group / id / comma list'
+        required: true
+        type: string
+        default: 'all'
+      mode:
+        description: 'firmware / validate / toolchain'
+        required: true
+        type: choice
+        default: firmware
+        options: [firmware, validate, toolchain]
+      plugins_mode:
+        description: 'Plugin manifest'
+        required: true
+        type: choice
+        default: manifest
+        options: [manifest, none]
+      extra_packages:
+        description: 'Extra packages (space separated; -pkg disables)'
+        required: false
+        type: string
+        default: ''
+      ignore_cache:
+        description: 'Ignore caches and rebuild'
+        required: false
+        type: boolean
+        default: false
+      release_backup:
+        description: 'Back up toolchain cache to Release'
+        required: false
+        type: boolean
+        default: true
+      upload_release:
+        description: 'Publish firmware to Release'
+        required: false
+        type: boolean
+        default: true
+      use_ccache:
+        description: 'Enable ccache'
+        required: false
+        type: boolean
+        default: false
+      ssh:
+        description: 'Open SSH debug session (owner only)'
+        required: false
+        type: boolean
+        default: false
+
+  workflow_call:
+    inputs:
+      source:
+        type: string
+        required: false
+        default: fork
+      source_repo:
+        type: string
+        required: false
+        default: ''
+      source_ref:
+        type: string
+        required: false
+        default: master
+      packages_source:
+        type: string
+        required: false
+        default: fork
+      packages_repo:
+        type: string
+        required: false
+        default: ''
+      device:
+        type: string
+        required: false
+        default: all
+      mode:
+        type: string
+        required: false
+        default: firmware
+      plugins_mode:
+        type: string
+        required: false
+        default: manifest
+      extra_packages:
+        type: string
+        required: false
+        default: ''
+      ignore_cache:
+        type: boolean
+        required: false
+        default: false
+      release_backup:
+        type: boolean
+        required: false
+        default: true
+      upload_release:
+        type: boolean
+        required: false
+        default: true
+      use_ccache:
+        type: boolean
+        required: false
+        default: false
+      ssh:
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  TZ: Asia/Shanghai
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  FORCE_UNSAFE_CONFIGURE: 1
+  WRT_DIR: /workdir/openwrt
+  CACHE_RELEASE: cache-backup
+  SOURCE_FORK: xxosdev/rtl9617c-immortalwrt
+  SOURCE_UPSTREAM: crysister/rtl9617c-immortalwrt
+  PACKAGES_FORK: xxosdev/rtl9617c-packages
+  PACKAGES_UPSTREAM: crysister/rtl9617c-packages
+
+jobs:
+  resolve:
+    name: Resolve devices
+    runs-on: ubuntu-24.04
+    outputs:
+      devices: ${{ steps.resolve.outputs.devices }}
+      source_repo: ${{ steps.resolve.outputs.source_repo }}
+      packages_repo: ${{ steps.resolve.outputs.packages_repo }}
+      source_ref: ${{ steps.resolve.outputs.source_ref }}
+      count: ${{ steps.resolve.outputs.count }}
+    steps:
+      - name: Checkout build assets
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Resolve matrix
+        id: resolve
+        env:
+          INPUT_SOURCE: ${{ inputs.source }}
+          INPUT_SOURCE_REPO: ${{ inputs.source_repo }}
+          INPUT_SOURCE_REF: ${{ inputs.source_ref }}
+          INPUT_PACKAGES_SOURCE: ${{ inputs.packages_source }}
+          INPUT_PACKAGES_REPO: ${{ inputs.packages_repo }}
+          INPUT_DEVICE: ${{ inputs.device }}
+        run: bash scripts/wf-resolve.sh
+
+  build:
+    name: ${{ matrix.device }}
+    needs: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ${{ fromJson(needs.resolve.outputs.devices) }}
+    concurrency:
+      group: build-${{ matrix.device }}-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      DEVICE_ID: ${{ matrix.device }}
+      SOURCE_REPO: ${{ needs.resolve.outputs.source_repo }}
+      SOURCE_REF: ${{ needs.resolve.outputs.source_ref }}
+      PACKAGES_REPO: ${{ needs.resolve.outputs.packages_repo }}
+      BUILD_MODE: ${{ inputs.mode }}
+      PLUGINS_MODE: ${{ inputs.plugins_mode }}
+      EXTRA_PACKAGES: ${{ inputs.extra_packages }}
+      IGNORE_CACHE: ${{ inputs.ignore_cache }}
+      RELEASE_BACKUP: ${{ inputs.release_backup }}
+      UPLOAD_RELEASE: ${{ inputs.upload_release }}
+      USE_CCACHE: ${{ inputs.use_ccache }}
+      PACKAGE_ZIP: 'false'
+    steps:
+      - name: Checkout build assets
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Load device metadata
+        id: device
+        run: |
+          set -euo pipefail
+          source "devices/${DEVICE_ID}.conf"
+          for v in DEVICE_ID DEVICE_LABEL PROFILE TARGET SUBTARGET DTS IMAGE GROUPS; do
+            [ -n "${!v:-}" ] || { echo "::error::devices/${DEVICE_ID}.conf missing $v"; exit 1; }
+          done
+          {
+            echo "DEVICE_LABEL=$DEVICE_LABEL"
+            echo "PROFILE=$PROFILE"
+            echo "TARGET=$TARGET"
+            echo "SUBTARGET=$SUBTARGET"
+            echo "DTS=$DTS"
+            echo "IMAGE=$IMAGE"
+          } >> "$GITHUB_ENV"
+          echo "label=$DEVICE_LABEL" >> "$GITHUB_OUTPUT"
+
+      - name: Free disk and install dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: bash scripts/wf-install-deps.sh
+
+      - name: Clone source
+        run: bash scripts/wf-clone-source.sh
+
+      - name: Compute cache keys
+        id: cache
+        run: bash scripts/wf-cache.sh key
+
+      - name: Restore toolchain cache
+        id: tc-restore
+        if: env.IGNORE_CACHE != 'true'
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            /workdir/openwrt/staging_dir/host
+            /workdir/openwrt/staging_dir/hostpkg
+            /workdir/openwrt/staging_dir/toolchain-*
+          key: ${{ steps.cache.outputs.TC_KEY }}
+          restore-keys: ${{ steps.cache.outputs.TC_PREFIX }}
+
+      - name: Restore cache from Release backup
+        id: release-restore
+        if: >-
+          env.IGNORE_CACHE != 'true'
+          && env.RELEASE_BACKUP == 'true'
+          && steps.tc-restore.outputs.cache-matched-key == ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/wf-cache.sh restore-backup "$WRT_DIR"
+
+      - name: Restore dl cache
+        id: dl-restore
+        if: env.IGNORE_CACHE != 'true'
+        uses: actions/cache/restore@v5
+        with:
+          path: /workdir/openwrt/dl
+          key: ${{ steps.cache.outputs.DL_KEY }}
+          restore-keys: ${{ steps.cache.outputs.DL_PREFIX }}
+
+      - name: Restore ccache
+        id: cc-restore
+        if: env.IGNORE_CACHE != 'true' && env.USE_CCACHE == 'true'
+        uses: actions/cache/restore@v5
+        with:
+          path: /workdir/openwrt/.ccache
+          key: ${{ steps.cache.outputs.CC_KEY }}
+          restore-keys: ${{ steps.cache.outputs.CC_PREFIX }}
+
+      - name: Prepare restored cache
+        if: >-
+          env.IGNORE_CACHE != 'true'
+          && (steps.tc-restore.outputs.cache-matched-key != ''
+              || steps.release-restore.outputs.restored == 'true'
+              || steps.dl-restore.outputs.cache-matched-key != '')
+        run: bash scripts/wf-cache.sh prepare "$WRT_DIR"
+
+      - name: Run pre-feeds hooks
+        run: bash scripts/wf-hooks.sh pre-feeds
+
+      - name: Apply source patches
+        run: bash scripts/wf-patches.sh "$WRT_DIR"
+
+      - name: Update and install feeds
+        run: bash scripts/wf-feeds.sh "$WRT_DIR"
+
+      - name: Install plugins and local packages
+        run: bash scripts/wf-plugins.sh "$WRT_DIR"
+
+      - name: Apply rootfs overlay
+        run: bash scripts/wf-overlay.sh "$WRT_DIR"
+
+      - name: Run post-feeds hooks
+        run: bash scripts/wf-hooks.sh post-feeds
+
+      - name: Configure firmware
+        run: bash scripts/wf-config.sh "$WRT_DIR"
+
+      - name: Run post-config hooks
+        run: bash scripts/wf-hooks.sh post-config
+
+      - name: SSH debug
+        if: inputs.ssh && github.actor == github.repository_owner
+        uses: mxschmitt/action-tmate@v3
+
+      - name: Build toolchain
+        id: toolchain
+        if: >-
+          env.BUILD_MODE != 'validate'
+          && (env.IGNORE_CACHE == 'true'
+              || (steps.tc-restore.outputs.cache-matched-key == ''
+                  && steps.release-restore.outputs.restored != 'true'))
+        run: bash scripts/wf-build.sh toolchain "$WRT_DIR"
+
+      - name: Save early toolchain cache
+        if: >-
+          success()
+          && env.BUILD_MODE != 'validate'
+          && steps.toolchain.outcome == 'success'
+          && steps.tc-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          key: ${{ steps.cache.outputs.TC_KEY }}-early
+          path: |
+            /workdir/openwrt/staging_dir/host
+            /workdir/openwrt/staging_dir/hostpkg
+            /workdir/openwrt/staging_dir/toolchain-*
+
+      - name: Build firmware
+        id: build
+        if: env.BUILD_MODE == 'firmware'
+        run: bash scripts/wf-build.sh firmware "$WRT_DIR"
+
+      - name: Verify image
+        if: env.BUILD_MODE == 'firmware' && steps.build.outcome == 'success'
+        run: bash scripts/wf-verify.sh "$WRT_DIR"
+
+      - name: Run post-build hooks
+        if: env.BUILD_MODE == 'firmware' && steps.build.outcome == 'success'
+        run: bash scripts/wf-hooks.sh post-build
+
+      - name: Save full build cache
+        if: >-
+          success()
+          && env.BUILD_MODE == 'firmware'
+          && steps.build.outcome == 'success'
+          && steps.tc-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          key: ${{ steps.cache.outputs.TC_KEY }}
+          path: |
+            /workdir/openwrt/staging_dir/host
+            /workdir/openwrt/staging_dir/hostpkg
+            /workdir/openwrt/staging_dir/toolchain-*
+
+      - name: Save ccache
+        if: >-
+          success()
+          && env.USE_CCACHE == 'true'
+          && steps.cc-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          key: ${{ steps.cache.outputs.CC_KEY }}
+          path: /workdir/openwrt/.ccache
+
+      - name: Backup cache to Release
+        if: >-
+          env.RELEASE_BACKUP == 'true'
+          && success()
+          && env.BUILD_MODE != 'validate'
+          && steps.tc-restore.outputs.cache-hit != 'true'
+          && (steps.toolchain.outcome == 'success' || steps.build.outcome == 'success')
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/wf-cache.sh backup "$WRT_DIR"
+
+      - name: Collect release info
+        id: info
+        if: env.BUILD_MODE == 'firmware' && steps.build.outcome == 'success'
+        run: bash scripts/wf-release.sh "$WRT_DIR"
+
+      - name: Upload firmware artifact
+        if: env.BUILD_MODE == 'firmware' && steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v5
+        with:
+          name: firmware-${{ env.DEVICE_ID }}-${{ github.run_id }}
+          path: ${{ steps.info.outputs.FIRMWARE_DIR }}
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload config artifact
+        if: env.BUILD_MODE == 'validate'
+        uses: actions/upload-artifact@v5
+        with:
+          name: config-${{ env.DEVICE_ID }}-${{ github.run_id }}
+          path: |
+            out/Config-*.txt
+            out/defconfig.log
+            out/targetinfo.txt
+            out/packageinfo.txt
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v5
+        continue-on-error: true
+        with:
+          name: build-logs-${{ env.DEVICE_ID }}-${{ github.run_id }}
+          path: out/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Publish release
+        if: >-
+          env.UPLOAD_RELEASE == 'true'
+          && env.BUILD_MODE == 'firmware'
+          && steps.build.outcome == 'success'
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.info.outputs.RELEASE_TAG }}
+          body_path: out/release.txt
+          make_latest: true
+          fail_on_unmatched_files: false
+          files: |
+            ${{ steps.info.outputs.FIRMWARE_DIR }}/*.itb
+            ${{ steps.info.outputs.FIRMWARE_DIR }}/*.bin
+            ${{ steps.info.outputs.FIRMWARE_DIR }}/*.ubi
+            ${{ steps.info.outputs.FIRMWARE_DIR }}/*.img
+            ${{ steps.info.outputs.FIRMWARE_DIR }}/*.img.gz
+            ${{ steps.info.outputs.FIRMWARE_DIR }}/*.tar.gz
+            ${{ steps.info.outputs.FIRMWARE_DIR }}/*.manifest
+            ${{ steps.info.outputs.FIRMWARE_DIR }}/*.json
+            ${{ steps.info.outputs.FIRMWARE_DIR }}/*.zip
+            ${{ steps.info.outputs.FIRMWARE_DIR }}/sha256sums
+
+      - name: Delete old releases
+        if: >-
+          env.UPLOAD_RELEASE == 'true'
+          && env.BUILD_MODE == 'firmware'
+          && steps.build.outcome == 'success'
+        uses: dev-drprasad/delete-older-releases@v0.3.4
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          keep_latest: 10
+          delete_tags: true
+          delete_tag_pattern: '^${{ env.DEVICE_ID }}-'
+
+      - name: Report failure
+        if: failure()
+        run: |
+          {
+            echo "## ❌ Build failed: ${DEVICE_ID}"
+            echo
+            echo "- Source: \`${SOURCE_REPO}\`@\`${SOURCE_REF}\`"
+            echo "- Mode: \`${BUILD_MODE}\`"
+            echo "- Logs: artifact \`build-logs-${DEVICE_ID}-${GITHUB_RUN_ID}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cache stats
+        if: always()
+        run: bash scripts/wf-cache.sh stats "$WRT_DIR" || true
+
+  cache-rollover:
+    name: Roll caches
+    needs: build
+    if: >-
+      !cancelled()
+      && inputs.mode != 'validate'
+      && (needs.build.result == 'success' || needs.build.result == 'failure')
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: cache-rollover-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout build assets
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Prune stale cache generations
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/wf-cache.sh rollover

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Verify the produced image, manifest, rootfs overlay and forbidden packages.
+set -euo pipefail
+source "$(dirname "$0")/lib.sh"
+
+ROOT="${1:-${WRT_DIR:?}}"
+META="$GITHUB_WORKSPACE/devices/${DEVICE_ID}.conf"
+[ -f "$META" ] || die "device metadata not found: $META"
+# shellcheck disable=SC1090
+source "$META"
+: "${PROFILE:?}" "${TARGET:?}" "${SUBTARGET:?}" "${IMAGE:?}"
+FORBIDDEN_PACKAGES="${FORBIDDEN_PACKAGES:-}"
+
+cd "$ROOT"
+IMGDIR="bin/targets/${TARGET}/${SUBTARGET}"
+[ -d "$IMGDIR" ] || die "image directory not found: $IMGDIR"
+IMG="$IMGDIR/${IMAGE}"
+[ -s "$IMG" ] || die "image missing or empty: $IMG"
+log "image: $IMG ($(du -h "$IMG" | cut -f1))"
+
+# Checksums (firmware directory only).
+(
+  cd "$IMGDIR"
+  find . -maxdepth 1 -type f ! -name 'sha256sums' -exec sha256sum {} + > sha256sums
+)
+
+MANIFEST=$(find "$IMGDIR" -maxdepth 1 -name '*.manifest' -print -quit 2>/dev/null || true)
+[ -n "$MANIFEST" ] || die "no *.manifest found in ${IMGDIR}"
+
+for p in ${KEY_PACKAGES:-}; do
+  grep -q "^${p} " "$MANIFEST" || die "manifest missing key package: ${p}"
+done
+for p in $FORBIDDEN_PACKAGES; do
+  if grep -q "^${p} " "$MANIFEST"; then
+    die "forbidden package present in image: ${p}"
+  fi
+done
+log "manifest checks OK"
+
+ROOTFS=$(find build_dir -maxdepth 2 -type d -name 'root-*' -print -quit 2>/dev/null || true)
+[ -n "$ROOTFS" ] || die "rootfs directory not found under build_dir"
+log "rootfs: $ROOTFS"
+
+check_overlay() {
+  local src="$1" f
+  [ -d "$src" ] || return 0
+  while IFS= read -r -d '' f; do
+    [ -f "$ROOTFS/$f" ] || die "overlay file missing from rootfs: ${f#./}"
+  done < <(cd "$src" && find . -type f ! -name '.gitkeep' ! -name '*.md' -print0)
+}
+
+check_overlay "$GITHUB_WORKSPACE/files/common"
+check_overlay "$GITHUB_WORKSPACE/boards/${DEVICE_ID}/files"
+
+if [ -d "$ROOTFS/lib/modules" ]; then
+  count=$(find "$ROOTFS/lib/modules" -type f -name '*.ko*' 2>/dev/null | wc -l)
+  log "kernel modules: ${count}"
+  [ "$count" -gt 0 ] || die "no kernel modules found in rootfs"
+else
+  die "rootfs has no lib/modules"
+fi
+
+log "verify OK"

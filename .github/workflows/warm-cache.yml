@@ -1,0 +1,75 @@
+name: Warm Build Cache
+
+# Toolchain-only warm-up. Calls the main build workflow with mode=toolchain.
+# Run it after a source commit changes, or let the weekly schedule do it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Source repository'
+        required: true
+        type: choice
+        default: fork
+        options: [fork, upstream, custom]
+      source_repo:
+        description: 'Custom source owner/repo (source=custom)'
+        required: false
+        type: string
+        default: ''
+      source_ref:
+        description: 'Source branch / tag / SHA'
+        required: true
+        type: string
+        default: 'master'
+      packages_source:
+        description: 'rtl9617c packages feed'
+        required: true
+        type: choice
+        default: fork
+        options: [fork, upstream, source-default, custom]
+      packages_repo:
+        description: 'Custom packages owner/repo (packages_source=custom)'
+        required: false
+        type: string
+        default: ''
+      device:
+        description: 'Representative device (toolchain is shared)'
+        required: true
+        type: string
+        default: 'pt1500-h10'
+      ignore_cache:
+        description: 'Ignore caches and rebuild'
+        required: false
+        type: boolean
+        default: false
+      release_backup:
+        description: 'Back up toolchain cache to Release'
+        required: false
+        type: boolean
+        default: true
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  warm:
+    uses: ./.github/workflows/build.yml
+    with:
+      source: ${{ inputs.source || 'fork' }}
+      source_repo: ${{ inputs.source_repo || '' }}
+      source_ref: ${{ inputs.source_ref || 'master' }}
+      packages_source: ${{ inputs.packages_source || 'fork' }}
+      packages_repo: ${{ inputs.packages_repo || '' }}
+      device: ${{ inputs.device || 'pt1500-h10' }}
+      mode: toolchain
+      plugins_mode: manifest
+      extra_packages: ''
+      ignore_cache: ${{ inputs.ignore_cache || false }}
+      release_backup: ${{ inputs.release_backup != false }}
+      upload_release: false
+      use_ccache: false
+      ssh: false
