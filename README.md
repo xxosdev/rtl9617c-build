@@ -18,7 +18,7 @@
 | 友华 PT1500-H10 2.5G | `pt1500-h10` | `youhua_pt1500_h10_2p5g` | 带 FXS 电话口 |
 | 友华 PT1500-H01 2.5G | `pt1500-h01` | `youhua_pt1500_h01_2p5g` | 无电话口 |
 
-分组：`pt1500` = H10 + H01，`tyfza1` = TYFZA1，`all` = 全部。
+分组：`pt1500` = H10 + H01，`tyfza1-family` = TYFZA1 所有变体，`all` = 全部。
 
 ## 快速开始
 
@@ -56,13 +56,24 @@
 
 ## 产物命名
 
-固件文件名带机型和编译日期：
+固件文件名带型号（`FIRMWARE_NAME`，默认等于源码 profile）和编译日期：
 
 ```text
-<device>-<YYYYMMDD>-sysupgrade.itb
+<FIRMWARE_NAME>-<YYYYMMDD>-sysupgrade.itb
 ```
 
-例如 `tyfza1-20261205-sysupgrade.itb`、`pt1500-h10-20261205-sysupgrade.itb`。
+例如 `tianyi_tyfza1_2p5g-20261205-sysupgrade.itb`、
+`youhua_pt1500_h10_2p5g-20261205-sysupgrade.itb`。
+
+## tyfza1 双版本
+
+当前 `tyfza1` 是 **2.5G** 版本，profile 为 `tianyi_tyfza1_2p5g`。上游全千兆版本还在开发，处理方式已经预留：
+
+- **上游新增 profile**：新增 `devices/tyfza1-giga.conf` + `configs/devices/tyfza1-giga.config` 即可，不改 workflow。`PROFILE`、`DTS`、`FIRMWARE_NAME` 按上游实际值填。
+- **上游同一 profile 自动识别**：保持一个 `devices/tyfza1.conf`，必要时把 `FIRMWARE_NAME` 改成 `tianyi_tyfza1`（家族名），不需要新增机型。
+- 当前 `device=tyfza1` 只选 2.5G；要同时编两个变体用 `device=all` 或 `device=tyfza1,tyfza1-giga`。
+
+详细步骤见 [`docs/VARIANTS.md`](docs/VARIANTS.md)。
 
 > 需要把全量 `.apk` 打包成 zip 时，把 `build.yml` 里 `PACKAGE_ZIP` 改成 `'true'`。
 

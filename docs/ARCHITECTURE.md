@@ -152,7 +152,7 @@ name|repo|branch|subdir|enabled|devices
 ## 8. 发布
 
 - Tag：`<device>-<source>-<YYYYMMDD-HHMMSS>`
-- 固件文件：`<device>-<YYYYMMDD>-sysupgrade.itb`
+- 固件文件：`<FIRMWARE_NAME>-<YYYYMMDD>-sysupgrade.itb`
 - 资产：`*.itb`、`*.manifest`、`sha256sums` 等
 - 正文：机型、profile、源码、commit、编译时间、SHA256、刷机提醒
 - 每个机型保留最近 10 个 release

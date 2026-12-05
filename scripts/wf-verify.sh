@@ -23,9 +23,10 @@ fi
 [ -n "$IMG" ] && [ -s "$IMG" ] \
   || die "image missing or empty (looked for ${IMAGE} and *sysupgrade.itb in ${IMGDIR})"
 
-# Give the firmware a human-readable name: <model>-<build date>-sysupgrade.itb
+# Give the firmware a human-readable name: <profile>-<build date>-sysupgrade.itb
+FIRMWARE_NAME="${FIRMWARE_NAME:-$PROFILE}"
 BUILD_DATE=$(date +%Y%m%d)
-NAMED_IMG="$IMGDIR/${DEVICE_ID}-${BUILD_DATE}-sysupgrade.itb"
+NAMED_IMG="$IMGDIR/${FIRMWARE_NAME}-${BUILD_DATE}-sysupgrade.itb"
 if [ "$IMG" != "$NAMED_IMG" ]; then
   log "renaming image to $(basename "$NAMED_IMG")"
   cp -f "$IMG" "$NAMED_IMG"

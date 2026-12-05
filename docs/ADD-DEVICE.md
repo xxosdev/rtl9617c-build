@@ -25,6 +25,7 @@ TARGET_DEVICES += my_device_profile
 DEVICE_ID=my-device
 DEVICE_LABEL="Vendor Model 2.5G"
 PROFILE=my_device_profile
+FIRMWARE_NAME=my_device_profile
 TARGET=rtl9617c
 SUBTARGET=generic
 DTS=rtl9617c-my-device
@@ -37,6 +38,7 @@ FORBIDDEN_PACKAGES="luci-app-rtl9617c-qos uboot-envtools"
 ```
 
 - `GROUPS` 用于 workflow 的分组选择。
+- `FIRMWARE_NAME` 用于固件文件名（`<FIRMWARE_NAME>-<YYYYMMDD>-sysupgrade.itb`），通常等于 `PROFILE`；同一机型有多个硬件变体时可单独调整。
 - `KEY_PACKAGES` 是编译前必须 `=y` 的包。
 - `FORBIDDEN_PACKAGES` 是镜像里不能出现的包。无 WiFi 机型可加
   `kmod-mac80211 kmod-cfg80211 wpad-mbedtls` 等。
