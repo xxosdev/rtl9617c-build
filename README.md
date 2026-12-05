@@ -14,9 +14,11 @@
 
 | 机型 | Device ID | Profile | 说明 |
 |---|---|---|---|
-| 天邑 TYFZA1 2.5G | `tyfza1` | `tianyi_tyfza1_2p5g` | **默认主用**，Wi-Fi 6 WFO |
+| 天邑 TYFZA1 2.5G | `tyfza1` | `tianyi_tyfza1_2p5g` | **默认主用**，Wi-Fi 6 WFO，含 FTTR/Cane FPGA |
 | 友华 PT1500-H10 2.5G | `pt1500-h10` | `youhua_pt1500_h10_2p5g` | 带 FXS 电话口 |
 | 友华 PT1500-H01 2.5G | `pt1500-h01` | `youhua_pt1500_h01_2p5g` | 无电话口 |
+
+tyfza1 默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`、`luci-i18n-fttr-zh-cn`、`kmod-tyfza1-cane-fpga`，以及 `autocore`、`squashfs-tools-unsquashfs`。
 
 分组：`pt1500` = H10 + H01，`tyfza1-family` = TYFZA1 所有变体，`all` = 全部。
 
