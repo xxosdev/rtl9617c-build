@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
-# The source image Makefile still lists the old package name "conntrack-tools".
-# The current immortalwrt/packages feed provides the binary package "conntrack"
-# (and "conntrackd"); there is no "conntrack-tools" binary package, so image
-# assembly would fail. Rename it in the target image Makefile before building.
+# The source image Makefile lists names that are virtual packages in the
+# current immortalwrt feeds:
+#   - conntrack-tools -> conntrack (conntrackd is the daemon package)
+#   - tc              -> tc-tiny (tc-bpf / tc-full are variants)
+#   - mtr             -> mtr-nojson (mtr-json is the JSON variant)
+# DEVICE_PACKAGES does not reliably resolve virtual names into built packages,
+# so rewrite them to concrete providers before target metadata is generated.
 set -euo pipefail
 
 MK="${WRT_DIR:?}/target/linux/rtl9617c/image/Makefile"
 [ -f "$MK" ] || exit 0
 
-if grep -q 'conntrack-tools' "$MK"; then
-  sed -i 's/\bconntrack-tools\b/conntrack/g' "$MK"
-  echo "patched conntrack-tools -> conntrack in $MK"
+sed -i \
+  -e 's/\bconntrack-tools\b/conntrack/g' \
+  -e 's/ip-full tc curl/ip-full tc-tiny curl/' \
+  -e 's/openssl-util mtr socat/openssl-util mtr-nojson socat/' \
+  "$MK"
+
+if grep -q 'ip-full tc curl\|openssl-util mtr socat\|conntrack-tools' "$MK"; then
+  echo "::warning::one or more virtual package names were not rewritten in $MK"
 fi
