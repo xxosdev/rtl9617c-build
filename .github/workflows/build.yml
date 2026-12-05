@@ -352,6 +352,17 @@ jobs:
         if: env.BUILD_MODE == 'firmware'
         run: bash scripts/wf-build.sh firmware "$WRT_DIR"
 
+      - name: Save dl cache
+        if: >-
+          always()
+          && env.BUILD_MODE == 'firmware'
+          && steps.dl-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: /workdir/openwrt/dl
+          key: ${{ steps.cache.outputs.DL_KEY }}
+
       - name: Verify image
         if: env.BUILD_MODE == 'firmware' && steps.build.outcome == 'success'
         run: bash scripts/wf-verify.sh "$WRT_DIR"
