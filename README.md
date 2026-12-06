@@ -77,6 +77,19 @@ tyfza1 默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`、`luci-i18n-
 
 详细步骤见 [`docs/VARIANTS.md`](docs/VARIANTS.md)。
 
+## 插件
+
+默认启用：
+
+- **PassWall2**：只编译 LuCI 壳子，不编译 Go 核心。构建时下载官方 arm64 二进制：
+  - Xray `v26.11.9` → `/usr/bin/xray`
+  - Geoview `0.2.9` → `/usr/bin/geoview`
+  - `geoip.dat` / `geosite.dat` → `/usr/share/v2ray/`
+- **EasyTier**：`luci-app-easytier` 壳子 + `easytier-noweb` 核心，版本固定 `2.7.0`。
+  - 核心包本身下载官方 `easytier-linux-aarch64-v2.7.0.zip`，不编译 Rust。
+
+版本在 `plugins/luci-app-passwall2.sh` 和 `plugins/easytier-noweb.sh` 里固定。PassWall2 的透明代理依赖（`dnsmasq-full`、`chinadns-ng`、`ipset` 等）没有自动选中；需要时用 `extra_packages` 加。
+
 > 需要把全量 `.apk` 打包成 zip 时，把 `build.yml` 里 `PACKAGE_ZIP` 改成 `'true'`。
 
 ## 目录结构

@@ -69,6 +69,20 @@ check_overlay() {
 check_overlay "$GITHUB_WORKSPACE/files/common"
 check_overlay "$GITHUB_WORKSPACE/boards/${DEVICE_ID}/files"
 
+# Downloaded cores/binaries are not in the repo overlay; check the actual rootfs.
+if grep -qx 'CONFIG_PACKAGE_luci-app-passwall2=y' "$ROOT/.config"; then
+  for f in usr/bin/xray usr/bin/geoview usr/share/v2ray/geoip.dat usr/share/v2ray/geosite.dat; do
+    [ -f "$ROOTFS/$f" ] || die "PassWall2 asset missing from rootfs: $f"
+  done
+  log "PassWall2 assets OK"
+fi
+if grep -qx 'CONFIG_PACKAGE_luci-app-easytier=y' "$ROOT/.config"; then
+  for f in usr/bin/easytier-core usr/bin/easytier-cli; do
+    [ -f "$ROOTFS/$f" ] || die "EasyTier asset missing from rootfs: $f"
+  done
+  log "EasyTier assets OK"
+fi
+
 if [ -d "$ROOTFS/lib/modules" ]; then
   count=$(find "$ROOTFS/lib/modules" -type f -name '*.ko*' 2>/dev/null | wc -l)
   log "kernel modules: ${count}"
