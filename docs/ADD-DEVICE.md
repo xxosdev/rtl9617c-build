@@ -31,6 +31,8 @@ SUBTARGET=generic
 DTS=rtl9617c-my-device
 IMAGE=sysupgrade.itb
 GROUPS="my-group all"
+# 可选：同家族共享配置
+COMMON_CONFIG=configs/devices/my-family-common.config
 
 KEY_PACKAGES="fitblk rtl9617c-pon-control luci-app-rtl9617c-pon luci-app-rtl9617c-qos-v2 luci-app-rtl9617c-pe rtl9617c-pe-offload"
 
@@ -39,6 +41,7 @@ FORBIDDEN_PACKAGES="luci-app-rtl9617c-qos uboot-envtools"
 
 - `GROUPS` 用于 workflow 的分组选择。
 - `FIRMWARE_NAME` 用于固件文件名（`<FIRMWARE_NAME>-<YYYYMMDD>-sysupgrade.itb`），通常等于 `PROFILE`；同一机型有多个硬件变体时可单独调整。
+- `COMMON_CONFIG` 可选，指向家族共享 config；`wf-config.sh` 会在机型 config 之前追加它。
 - `KEY_PACKAGES` 是编译前必须 `=y` 的包。
 - `FORBIDDEN_PACKAGES` 是镜像里不能出现的包。无 WiFi 机型可加
   `kmod-mac80211 kmod-cfg80211 wpad-mbedtls` 等。

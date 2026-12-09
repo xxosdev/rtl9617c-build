@@ -65,12 +65,13 @@ build (per device)
 
 1. `rm -f .config`
 2. 追加 `configs/common.config`
-3. 追加 `configs/devices/<id>.config`
-4. 追加生成的单机型选择
-5. `make defconfig`
-6. 再追加 2-4
-7. `make defconfig`
-8. 断言 profile / 关键包 / 禁止包 / DEVICE_PACKAGES 闭包
+3. 追加家族共享配置 `COMMON_CONFIG`（可选）
+4. 追加 `configs/devices/<id>.config`
+5. 追加生成的单机型选择
+6. `make defconfig`
+7. 再追加 2-5
+8. `make defconfig`
+9. 断言 profile / 关键包 / 禁止包 / DEVICE_PACKAGES 闭包
 9. 可选 `extra_packages` + `defconfig`
 
 ## 5. 缓存

@@ -11,6 +11,7 @@ source "$META"
 : "${PROFILE:?}" "${TARGET:?}" "${SUBTARGET:?}"
 
 COMMON="$GITHUB_WORKSPACE/configs/common.config"
+COMMON_DEV_CFG="${COMMON_CONFIG:-}"
 DEVCFG="$GITHUB_WORKSPACE/configs/devices/${DEVICE_ID}.config"
 OUT="$GITHUB_WORKSPACE/out"
 LOG="$OUT/defconfig.log"
@@ -30,6 +31,9 @@ write_base() {
   [ -f .config ] || : > .config
   sed -i "/^CONFIG_TARGET_${TARGET}=/d; /^CONFIG_TARGET_${TARGET}_${SUBTARGET}=/d; /^CONFIG_TARGET_${TARGET}_${SUBTARGET}_DEVICE_/d" .config
   cat "$COMMON" >> .config
+  if [ -n "$COMMON_DEV_CFG" ] && [ -f "$GITHUB_WORKSPACE/$COMMON_DEV_CFG" ]; then
+    cat "$GITHUB_WORKSPACE/$COMMON_DEV_CFG" >> .config
+  fi
   [ -f "$DEVCFG" ] && cat "$DEVCFG" >> .config
   {
     echo "CONFIG_TARGET_${TARGET}=y"

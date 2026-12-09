@@ -14,13 +14,18 @@
 
 | 机型 | Device ID | Profile | 说明 |
 |---|---|---|---|
-| 天邑 TYFZA1 2.5G | `tyfza1` | `tianyi_tyfza1_2p5g` | **默认主用**，Wi-Fi 6 WFO，含 FTTR/Cane FPGA |
+| 天邑 TYFZA1 2.5G | `tyfza1` | `tianyi_tyfza1_2p5g` | **默认主用**，Wi-Fi 6 WFO + FXS + FTTR |
+| 天邑 TYFZA1 4GE | `tyfza1-4ge` | `tianyi_tyfza1_4ge` | Wi-Fi 6 WFO + FXS + FTTR |
+| 天邑 TYFZA1 2.5G ASIC | `tyfza1-2p5g-asic` | `tianyi_tyfza1_2p5g_asic` | Wi-Fi 6 WFO + FXS + FTTR |
+| 天邑 TYFZA1 4GE ASIC | `tyfza1-4ge-asic` | `tianyi_tyfza1_4ge_asic` | Wi-Fi 6 WFO + FXS + FTTR |
+| 友华 PT1570-H10-CU 2.5G | `pt1570-h10-cu` | `youhua_pt1570_h10_cu_2p5g` | Wi-Fi，无 FXS |
+| 友华 PT1570-R10 4GE | `pt1570-r10` | `youhua_pt1570_r10_4ge` | Wi-Fi，无 FXS |
 | 友华 PT1500-H10 2.5G | `pt1500-h10` | `youhua_pt1500_h10_2p5g` | 带 FXS 电话口 |
 | 友华 PT1500-H01 2.5G | `pt1500-h01` | `youhua_pt1500_h01_2p5g` | 无电话口 |
 
-tyfza1 默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`、`luci-i18n-fttr-zh-cn`、`kmod-tyfza1-cane-fpga`，以及 `autocore`、`squashfs-tools-unsquashfs`。
+TYFZA1 四个变体默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`、`luci-i18n-fttr-zh-cn`、`kmod-tyfza1-cane-fpga`，以及 `autocore`、`squashfs-tools-unsquashfs`。
 
-分组：`pt1500` = H10 + H01，`tyfza1-family` = TYFZA1 所有变体，`all` = 全部。
+分组：`pt1500` = H10 + H01，`pt1570` = H10-CU + R10，`tyfza1-family` = 四个 TYFZA1 变体，`wifi` = 所有带 WiFi 的机型，`fxs` = 所有带 FXS 的机型，`all` = 全部 8 款。
 
 ## 快速开始
 
@@ -54,7 +59,7 @@ tyfza1 默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`、`luci-i18n-
 | `use_ccache` | 启用 ccache 缓存 | `false` |
 | `ssh` | 开启 SSH 调试（仅仓库所有者） | `false` |
 
-`device` 示例：`tyfza1`（默认主用）、`all`、`pt1500`、`pt1500-h10`、`pt1500-h10,tyfza1`。
+`device` 示例：`tyfza1`（默认主用）、`tyfza1-family`、`pt1570`、`wifi`、`fxs`、`all`、`pt1500-h10,tyfza1`。
 
 ## 产物命名
 
@@ -67,13 +72,19 @@ tyfza1 默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`、`luci-i18n-
 例如 `tianyi_tyfza1_2p5g-20261205-sysupgrade.itb`、
 `youhua_pt1500_h10_2p5g-20261205-sysupgrade.itb`。
 
-## tyfza1 双版本
+## tyfza1 四个变体
 
-当前 `tyfza1` 是 **2.5G** 版本，profile 为 `tianyi_tyfza1_2p5g`。上游全千兆版本还在开发，处理方式已经预留：
+上游现在有 4 个 TYFZA1 profile：
 
-- **上游新增 profile**：新增 `devices/tyfza1-giga.conf` + `configs/devices/tyfza1-giga.config` 即可，不改 workflow。`PROFILE`、`DTS`、`FIRMWARE_NAME` 按上游实际值填。
-- **上游同一 profile 自动识别**：保持一个 `devices/tyfza1.conf`，必要时把 `FIRMWARE_NAME` 改成 `tianyi_tyfza1`（家族名），不需要新增机型。
-- 当前 `device=tyfza1` 只选 2.5G；要同时编两个变体用 `device=all` 或 `device=tyfza1,tyfza1-giga`。
+- `tyfza1` / `tianyi_tyfza1_2p5g`
+- `tyfza1-4ge` / `tianyi_tyfza1_4ge`
+- `tyfza1-2p5g-asic` / `tianyi_tyfza1_2p5g_asic`
+- `tyfza1-4ge-asic` / `tianyi_tyfza1_4ge_asic`
+
+共享包放在 `configs/devices/tyfza1-common.config`（WiFi + FXS + FTTR），各变体通过 `devices/<id>.conf` 里的 `COMMON_CONFIG` 引入。
+
+- `device=tyfza1` 只选 2.5G；`device=tyfza1-family` 选全部 4 个；`device=all` 选 8 款。
+- 以后上游再加变体：加 `devices/tyfza1-xxx.conf` + `configs/devices/tyfza1-xxx.config`，`COMMON_CONFIG` 指共享配置即可，不改 workflow。
 
 详细步骤见 [`docs/VARIANTS.md`](docs/VARIANTS.md)。
 
@@ -118,18 +129,19 @@ docs/                    详细文档
 ## 改配置
 
 - 公共包和全局选项：`configs/common.config`
+- 家族共享包：`configs/devices/<family>-common.config`，由 `devices/<id>.conf` 的 `COMMON_CONFIG` 引入
 - 机型包：`configs/devices/<id>.config`
 - 一次性加包：workflow 输入 `extra_packages`
 - 不要手写 `CONFIG_TARGET_DEVICE_*`，它由 `devices/<id>.conf` 自动生成
 
-配置流程是：公共 config → 机型 config → 生成单机型选择 → `make defconfig`
+配置流程是：公共 config → 家族共享 config → 机型 config → 生成单机型选择 → `make defconfig`
 → 再追加 → 再 `defconfig` → 断言 profile、关键包、DEVICE_PACKAGES 闭包、禁止包。
 `make defconfig` 静默丢包会在这里直接失败，不会等到打包阶段。
 
 ## 加机型
 
-1. 新建 `devices/<id>.conf`，参考现有文件填 `PROFILE`、`DTS`、`KEY_PACKAGES` 等。
-2. 新建 `configs/devices/<id>.config`，写机型专属包。
+1. 新建 `devices/<id>.conf`，参考现有文件填 `PROFILE`、`FIRMWARE_NAME`、`DTS`、`KEY_PACKAGES` 等。
+2. 新建 `configs/devices/<id>.config`，写机型专属包；同家族可复用 `COMMON_CONFIG`。
 3. 可选：在 `boards/<id>/` 放 `files/`、`patches/`、`hooks/`。
 4. 跑一次 `mode=validate`，再跑 `mode=firmware`。
 

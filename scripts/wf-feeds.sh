@@ -10,9 +10,9 @@ if [ -n "${PACKAGES_REPO:-}" ]; then
   [ -f "$GITHUB_WORKSPACE/configs/feeds.conf" ] \
     || die "configs/feeds.conf not found"
   cp "$GITHUB_WORKSPACE/configs/feeds.conf" feeds.conf.default
-  sed -i "s#^src-git rtl9617c .*#src-git rtl9617c https://github.com/${PACKAGES_REPO}.git#" feeds.conf.default
+  sed -i "s#^src-git rtl9617c .*#src-git rtl9617c https://github.com/${PACKAGES_REPO}.git;main#" feeds.conf.default
   grep -q '^src-git rtl9617c ' feeds.conf.default \
-    || echo "src-git rtl9617c https://github.com/${PACKAGES_REPO}.git" >> feeds.conf.default
+    || echo "src-git rtl9617c https://github.com/${PACKAGES_REPO}.git;main" >> feeds.conf.default
   log "rtl9617c feed: ${PACKAGES_REPO}"
 else
   # Keep the source's own feed set, but drop the unused video feed. It pulls
