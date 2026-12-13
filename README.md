@@ -106,7 +106,7 @@ TYFCA1 是独立的 WiFi-only 机型，共享包在 `configs/devices/tyfca1-comm
 - **ddns-go**：`ddns-go` 核心（Go 源码编译，6.17.1）+ `luci-app-ddns-go` 壳子。
 - **Lumen**：`luci-app-lumen`，纯 C 边缘网关（DDNS / ACME / 反代 / 端口转发）。
 - **XxStyle**：四件套 `luci-theme-xxstyle`、`luci-app-xxstyle`、`xxstyle-data`、`xxstyle-stun`。
-  - 主题 postinst 会把默认 LuCI 主题切到 XxStyle。
+  - 首次启动会把默认 LuCI 主题切到 XxStyle；只强制一次，之后手动切换的主题会保留。
 
 版本在 `plugins/luci-app-passwall2.sh`、`plugins/easytier-noweb.sh` 和 `plugins/plugins.conf` 里固定。PassWall2 的透明代理依赖（`dnsmasq-full`、`chinadns-ng`、`ipset` 等）没有自动选中；需要时用 `extra_packages` 加。
 

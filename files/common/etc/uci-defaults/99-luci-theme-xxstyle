@@ -1,0 +1,16 @@
+#!/bin/sh
+# Activate XxStyle once, after the theme packages have registered themselves.
+# Argon's 30_luci-theme-argon runs after XxStyle's 30-luci-theme-xxstyle and
+# sets mediaurlbase to Argon, so this 99-priority script runs last.
+[ -n "$IPKG_INSTROOT" ] && exit 0
+[ -d /www/luci-static/xxstyle ] || exit 0
+[ -f /etc/xxstyle-default-applied ] && exit 0
+
+uci -q set luci.main.mediaurlbase='/luci-static/xxstyle'
+uci -q set luci.themes.XxStyle='/luci-static/xxstyle'
+uci -q commit luci
+touch /etc/xxstyle-default-applied
+
+rm -f /tmp/luci-indexcache.*
+/etc/init.d/rpcd reload >/dev/null 2>&1 || true
+exit 0
