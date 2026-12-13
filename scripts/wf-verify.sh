@@ -11,6 +11,13 @@ source "$META"
 : "${PROFILE:?}" "${TARGET:?}" "${SUBTARGET:?}" "${IMAGE:?}"
 FORBIDDEN_PACKAGES="${FORBIDDEN_PACKAGES:-}"
 
+COMMON_KEY_PACKAGES=""
+KEY_PACKAGE_FILE="$GITHUB_WORKSPACE/configs/key-packages.conf"
+if [ -f "$KEY_PACKAGE_FILE" ]; then
+  # shellcheck disable=SC1090
+  source "$KEY_PACKAGE_FILE"
+fi
+
 cd "$ROOT"
 IMGDIR="bin/targets/${TARGET}/${SUBTARGET}"
 [ -d "$IMGDIR" ] || die "image directory not found: $IMGDIR"
@@ -44,7 +51,7 @@ log "image: $IMG ($(du -h "$IMG" | cut -f1))"
 MANIFEST=$(find "$IMGDIR" -maxdepth 1 -name '*.manifest' -print -quit 2>/dev/null || true)
 [ -n "$MANIFEST" ] || die "no *.manifest found in ${IMGDIR}"
 
-for p in ${KEY_PACKAGES:-}; do
+for p in ${COMMON_KEY_PACKAGES:-} ${KEY_PACKAGES:-}; do
   grep -q "^${p} " "$MANIFEST" || die "manifest missing key package: ${p}"
 done
 for p in $FORBIDDEN_PACKAGES; do
@@ -81,6 +88,31 @@ if grep -qx 'CONFIG_PACKAGE_luci-app-easytier=y' "$ROOT/.config"; then
     [ -f "$ROOTFS/$f" ] || die "EasyTier asset missing from rootfs: $f"
   done
   log "EasyTier assets OK"
+fi
+
+check_any_asset() {
+  local label="$1"; shift
+  local f
+  for f in "$@"; do
+    if [ -f "$ROOTFS/$f" ]; then
+      log "${label} asset OK: $f"
+      return 0
+    fi
+  done
+  die "${label} asset missing from rootfs: $*"
+}
+
+if grep -qx 'CONFIG_PACKAGE_luci-app-lumen=y' "$ROOT/.config"; then
+  check_any_asset Lumen usr/sbin/lumend usr/bin/lumend
+fi
+if grep -qx 'CONFIG_PACKAGE_xxstyle-stun=y' "$ROOT/.config"; then
+  check_any_asset XxStyle-STUN usr/libexec/xxstyle-stun
+fi
+if grep -qx 'CONFIG_PACKAGE_xxstyle-data=y' "$ROOT/.config"; then
+  check_any_asset XxStyle-data usr/libexec/xxstyle-run etc/init.d/xxstyle-collector
+fi
+if grep -qx 'CONFIG_PACKAGE_ddns-go=y' "$ROOT/.config"; then
+  check_any_asset ddns-go usr/bin/ddns-go usr/sbin/ddns-go
 fi
 
 if [ -d "$ROOTFS/lib/modules" ]; then

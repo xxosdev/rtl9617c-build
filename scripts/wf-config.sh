@@ -10,6 +10,15 @@ META="$GITHUB_WORKSPACE/devices/${DEVICE_ID}.conf"
 source "$META"
 : "${PROFILE:?}" "${TARGET:?}" "${SUBTARGET:?}"
 
+# Shared key packages (new common package groups). Device-specific entries stay
+# in devices/<id>.conf.
+COMMON_KEY_PACKAGES=""
+KEY_PACKAGE_FILE="$GITHUB_WORKSPACE/configs/key-packages.conf"
+if [ -f "$KEY_PACKAGE_FILE" ]; then
+  # shellcheck disable=SC1090
+  source "$KEY_PACKAGE_FILE"
+fi
+
 COMMON="$GITHUB_WORKSPACE/configs/common.config"
 COMMON_DEV_CFG="${COMMON_CONFIG:-}"
 DEVCFG="$GITHUB_WORKSPACE/configs/devices/${DEVICE_ID}.config"
@@ -81,7 +90,7 @@ cp -f .config "$OUT/Config-${DEVICE_ID}.txt"
 [ -f tmp/.targetinfo ] && cp -f tmp/.targetinfo "$OUT/targetinfo.txt"
 [ -f tmp/.packageinfo ] && cp -f tmp/.packageinfo "$OUT/packageinfo.txt"
 
-for p in ${KEY_PACKAGES:-}; do
+for p in ${COMMON_KEY_PACKAGES:-} ${KEY_PACKAGES:-}; do
   grep -qx "CONFIG_PACKAGE_${p}=y" .config \
     || die "key package not enabled: ${p}"
   log "OK package: $p"
