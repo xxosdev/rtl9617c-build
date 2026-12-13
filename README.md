@@ -18,14 +18,17 @@
 | 天邑 TYFZA1 4GE | `tyfza1-4ge` | `tianyi_tyfza1_4ge` | Wi-Fi 6 WFO + FXS + FTTR |
 | 天邑 TYFZA1 2.5G ASIC | `tyfza1-2p5g-asic` | `tianyi_tyfza1_2p5g_asic` | Wi-Fi 6 WFO + FXS + FTTR |
 | 天邑 TYFZA1 4GE ASIC | `tyfza1-4ge-asic` | `tianyi_tyfza1_4ge_asic` | Wi-Fi 6 WFO + FXS + FTTR |
-| 友华 PT1570-H10-CU 2.5G | `pt1570-h10-cu` | `youhua_pt1570_h10_cu_2p5g` | Wi-Fi，无 FXS |
+| 友华 PT1570-H10-CU 2.5G | `pt1570-h10-cu` | `youhua_pt1570_h10_cu_2p5g` | Wi-Fi + FXS |
 | 友华 PT1570-R10 4GE | `pt1570-r10` | `youhua_pt1570_r10_4ge` | Wi-Fi，无 FXS |
+| 天邑 TYFCA1 2.5G | `tyfca1-2p5g` | `tianyi_tyfca1_2p5g` | Wi-Fi；无 FXS/FTTR/USB |
 | 友华 PT1500-H10 2.5G | `pt1500-h10` | `youhua_pt1500_h10_2p5g` | 带 FXS 电话口 |
 | 友华 PT1500-H01 2.5G | `pt1500-h01` | `youhua_pt1500_h01_2p5g` | 无电话口 |
 
 TYFZA1 四个变体默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`、`luci-i18n-fttr-zh-cn`、`kmod-tyfza1-cane-fpga`，以及 `autocore`、`squashfs-tools-unsquashfs`。
 
-分组：`pt1500` = H10 + H01，`pt1570` = H10-CU + R10，`tyfza1-family` = 四个 TYFZA1 变体，`wifi` = 所有带 WiFi 的机型，`fxs` = 所有带 FXS 的机型，`all` = 全部 8 款。
+分组：`pt1500` = H10 + H01，`pt1570` = H10-CU + R10，`tyfza1-family` = 四个 TYFZA1 变体，`tyfca1` = TYFCA1，`wifi` = 所有带 WiFi 的机型，`fxs` = 所有带 FXS 的机型，`all` = 全部 9 款。
+
+USB 网络共享（Android RNDIS / CDC-ECM / CDC-NCM）只加到有 USB host 的机型：PT1570-H10-CU、PT1570-R10 和四个 TYFZA1。PT1500 / TYFCA1 没有 USB 节点，不添加。
 
 ## 快速开始
 
@@ -37,7 +40,7 @@ TYFZA1 四个变体默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`�
 
 首次编译没有工具链缓存，通常需要 2 小时以上；之后命中缓存会快很多。
 
-> 全量 3 台第一次冷编译时，3 个 job 会同时冷编工具链。建议先跑一次
+> 全量机型第一次冷编译时，每个 job 会同时冷编工具链。建议先跑一次
 > **Warm Build Cache**（`mode=toolchain`），再跑 firmware，可省 1~2 小时。
 
 ## 输入参数
@@ -59,7 +62,7 @@ TYFZA1 四个变体默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`�
 | `use_ccache` | 启用 ccache 缓存 | `false` |
 | `ssh` | 开启 SSH 调试（仅仓库所有者） | `false` |
 
-`device` 示例：`tyfza1`（默认主用）、`tyfza1-family`、`pt1570`、`wifi`、`fxs`、`all`、`pt1500-h10,tyfza1`。
+`device` 示例：`tyfza1`（默认主用）、`tyfza1-family`、`tyfca1-2p5g`、`pt1570`、`wifi`、`fxs`、`all`、`pt1500-h10,tyfza1`。
 
 ## 产物命名
 
@@ -83,8 +86,10 @@ TYFZA1 四个变体默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`�
 
 共享包放在 `configs/devices/tyfza1-common.config`（WiFi + FXS + FTTR），各变体通过 `devices/<id>.conf` 里的 `COMMON_CONFIG` 引入。
 
-- `device=tyfza1` 只选 2.5G；`device=tyfza1-family` 选全部 4 个；`device=all` 选 8 款。
+- `device=tyfza1` 只选 2.5G；`device=tyfza1-family` 选全部 4 个；`device=all` 选 9 款。
 - 以后上游再加变体：加 `devices/tyfza1-xxx.conf` + `configs/devices/tyfza1-xxx.config`，`COMMON_CONFIG` 指共享配置即可，不改 workflow。
+
+TYFCA1 是独立的 WiFi-only 机型，共享包在 `configs/devices/tyfca1-common.config`，没有 FXS/FTTR/USB。
 
 详细步骤见 [`docs/VARIANTS.md`](docs/VARIANTS.md)。
 
@@ -98,8 +103,14 @@ TYFZA1 四个变体默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`�
   - `geoip.dat` / `geosite.dat` → `/usr/share/v2ray/`
 - **EasyTier**：`luci-app-easytier` 壳子 + `easytier-noweb` 核心，版本固定 `2.7.0`。
   - 核心包本身下载官方 `easytier-linux-aarch64-v2.7.0.zip`，不编译 Rust。
+- **ddns-go**：`ddns-go` 核心（Go 源码编译，6.17.1）+ `luci-app-ddns-go` 壳子。
+- **Lumen**：`luci-app-lumen`，纯 C 边缘网关（DDNS / ACME / 反代 / 端口转发）。
+- **XxStyle**：四件套 `luci-theme-xxstyle`、`luci-app-xxstyle`、`xxstyle-data`、`xxstyle-stun`。
+  - 主题 postinst 会把默认 LuCI 主题切到 XxStyle。
 
-版本在 `plugins/luci-app-passwall2.sh` 和 `plugins/easytier-noweb.sh` 里固定。PassWall2 的透明代理依赖（`dnsmasq-full`、`chinadns-ng`、`ipset` 等）没有自动选中；需要时用 `extra_packages` 加。
+版本在 `plugins/luci-app-passwall2.sh`、`plugins/easytier-noweb.sh` 和 `plugins/plugins.conf` 里固定。PassWall2 的透明代理依赖（`dnsmasq-full`、`chinadns-ng`、`ipset` 等）没有自动选中；需要时用 `extra_packages` 加。
+
+常用网络/共享包默认已开：`miniupnpd` + `luci-app-upnp`、`samba4-server` + `luci-app-samba4` + `wsdd2`、`pbr` + `luci-app-pbr`、`ttyd` + `luci-app-ttyd`、`vlmcsd` + `luci-app-vlmcsd`、`etherwake` + `luci-app-wol`、`luci-proto-wireguard`、`luci-proto-gre`、`kmod-gre` / `kmod-gre6`、`kmod-nft-queue`、`luci-app-filemanager`。
 
 > 需要把全量 `.apk` 打包成 zip 时，把 `build.yml` 里 `PACKAGE_ZIP` 改成 `'true'`。
 
@@ -113,6 +124,7 @@ TYFZA1 四个变体默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`�
   cache-clean.yml        每周轮换 / 手动清理
 configs/
   common.config          公共 diffconfig
+  key-packages.conf      公共关键包断言清单
   feeds.conf             feed 列表（packages_source != source-default 时使用）
   devices/<id>.config    机型 diffconfig
 devices/<id>.conf        机型元数据（profile / DTS / 关键包 / 禁止包）
@@ -194,8 +206,20 @@ docs/                    详细文档
 **Release 上传失败？**
 先看是不是缓存备份超过 2 GiB；脚本会跳过并告警。固件本身通常远小于限制。
 
+**中文语言包要手动写吗？**
+标准 LuCI app 的 `luci-i18n-<app>-zh-cn` 是 `HIDDEN` 包，定义里带
+`DEFAULT:=LUCI_LANG_zh_Hans` 且依赖对应 app。我们已经全局开了
+`CONFIG_LUCI_LANG_zh_Hans=y`，所以 app 被选中时中文包会默认装上。
+`configs/common.config` 里仍显式写了 `luci-i18n-samba4-zh-cn`、
+`luci-i18n-upnp-zh-cn`、`luci-i18n-ddns-go-zh-cn`，只是为了 manifest 校验稳定。
+
+**新增公共包后怎么保证没被 defconfig 丢掉？**
+公共包清单在 `configs/key-packages.conf`，`wf-config.sh` 会逐项断言
+`CONFIG_PACKAGE_<pkg>=y`，`wf-verify.sh` 还会检查镜像 manifest。机型专属包继续写在
+`devices/<id>.conf` 的 `KEY_PACKAGES`。
+
 **编译超时？**
-先用 `warm-cache.yml` 预热，再单机型跑。全量 3 台并行时每台都有独立 runner。
+先用 `warm-cache.yml` 预热，再单机型跑。全量机型并行时每个 job 都有独立 runner。
 
 **packages feed 的子模块不是我的 fork？**
 `rtl9617c-packages` 的子模块地址写在它自己的 `.gitmodules` 里。要换成你的

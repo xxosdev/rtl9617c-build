@@ -28,7 +28,19 @@ COMMON_CONFIG=configs/devices/tyfza1-common.config
 - `device=tyfza1`：只选 2.5G（设备 ID 优先于同名分组）。
 - `device=tyfza1-4ge` / `tyfza1-2p5g-asic` / `tyfza1-4ge-asic`：单个变体。
 - `device=tyfza1-family`：四个 TYFZA1 变体全选。
-- `device=all`：8 款机型全选。
+- `device=all`：9 款机型全选（含 TYFCA1）。
+
+## TYFCA1 2.5G
+
+上游新增 `tianyi_tyfca1_2p5g`，是独立的 WiFi-only 机型：
+
+- Device ID：`tyfca1-2p5g`
+- 共享配置：`configs/devices/tyfca1-common.config`
+- 无 FXS、无 FTTR/FPGA、无 USB
+- `GROUPS="tyfca1 wifi all"`
+
+`configs/devices/tyfca1-2p5g.config` 只保留注释；上游 `DEVICE_PACKAGES` 已经带
+`RTL9617C_COMMON_PACKAGES + RTL9617C_WIFI_PACKAGES`。
 
 ## 新增一个变体
 

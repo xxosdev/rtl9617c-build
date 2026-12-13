@@ -42,9 +42,11 @@ FORBIDDEN_PACKAGES="luci-app-rtl9617c-qos uboot-envtools"
 - `GROUPS` 用于 workflow 的分组选择。
 - `FIRMWARE_NAME` 用于固件文件名（`<FIRMWARE_NAME>-<YYYYMMDD>-sysupgrade.itb`），通常等于 `PROFILE`；同一机型有多个硬件变体时可单独调整。
 - `COMMON_CONFIG` 可选，指向家族共享 config；`wf-config.sh` 会在机型 config 之前追加它。
-- `KEY_PACKAGES` 是编译前必须 `=y` 的包。
+- `KEY_PACKAGES` 是编译前必须 `=y` 的机型专属包；公共包清单在
+  `configs/key-packages.conf`，不用重复写。
 - `FORBIDDEN_PACKAGES` 是镜像里不能出现的包。无 WiFi 机型可加
-  `kmod-mac80211 kmod-cfg80211 wpad-mbedtls` 等。
+  `kmod-mac80211 kmod-cfg80211 wpad-mbedtls` 等；无 USB 机型可加
+  `kmod-usb-net kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm kmod-usb-net-rndis`。
 
 ## 3. 新建 configs/devices/my-device.config
 

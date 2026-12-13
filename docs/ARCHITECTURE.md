@@ -10,6 +10,7 @@
 ```text
 devices/<id>.conf        机型元数据（唯一事实来源）
 configs/common.config    公共 diffconfig
+configs/key-packages.conf 公共关键包断言清单
 configs/devices/<id>.config  机型 diffconfig
 boards/<id>/             机型专属 files / patches / hooks
 files/common/            公共 rootfs overlay
@@ -72,7 +73,9 @@ build (per device)
 7. 再追加 2-5
 8. `make defconfig`
 9. 断言 profile / 关键包 / 禁止包 / DEVICE_PACKAGES 闭包
-9. 可选 `extra_packages` + `defconfig`
+   - 关键包 = `configs/key-packages.conf` 的公共清单 + `devices/<id>.conf` 的
+     `KEY_PACKAGES`
+10. 可选 `extra_packages` + `defconfig`
 
 ## 5. 缓存
 
@@ -135,7 +138,7 @@ name|repo|branch|subdir|enabled|devices
 编译前：
 
 - profile 存在
-- 关键包 `=y`
+- 关键包 `=y`（公共 `configs/key-packages.conf` + 机型 `KEY_PACKAGES`）
 - 禁止包不存在
 - `Target-Profile-Packages` 闭包
 
