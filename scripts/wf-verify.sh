@@ -114,6 +114,24 @@ fi
 if grep -qx 'CONFIG_PACKAGE_ddns-go=y' "$ROOT/.config"; then
   check_any_asset ddns-go usr/bin/ddns-go usr/sbin/ddns-go
 fi
+if grep -qx 'CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2=y' "$ROOT/.config"; then
+  for f in usr/sbin/rtl9617c-iptv-msd usr/sbin/rtl9617c-iptv-m2u-joiner \
+           etc/init.d/rtl9617c-iptv-v2 usr/libexec/rtl9617c-iptv-v2-apply \
+           usr/share/ucode/rtl9617c/iptv_v2.uc \
+           usr/share/luci/menu.d/luci-app-rtl9617c-iptv-v2.json; do
+    [ -f "$ROOTFS/$f" ] || die "IPTV v2 asset missing from rootfs: $f"
+  done
+  log "IPTV v2 assets OK"
+fi
+if grep -qx 'CONFIG_PACKAGE_luci-app-rtl9617c-multiwan=y' "$ROOT/.config"; then
+  for f in etc/init.d/rtl9617c-multiwan usr/libexec/rtl9617c-multiwan-apply \
+           usr/libexec/rtl9617c-multiwan-trackd \
+           usr/share/ucode/rtl9617c/multiwan_nft.uc \
+           usr/share/luci/menu.d/luci-app-rtl9617c-multiwan.json; do
+    [ -f "$ROOTFS/$f" ] || die "Multi-WAN asset missing from rootfs: $f"
+  done
+  log "Multi-WAN assets OK"
+fi
 
 if [ -d "$ROOTFS/lib/modules" ]; then
   count=$(find "$ROOTFS/lib/modules" -type f -name '*.ko*' 2>/dev/null | wc -l)

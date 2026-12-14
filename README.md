@@ -112,6 +112,12 @@ TYFCA1 是独立的 WiFi-only 机型，共享包在 `configs/devices/tyfca1-comm
 
 常用网络/共享包默认已开：`miniupnpd` + `luci-app-upnp`、`samba4-server` + `luci-app-samba4` + `wsdd2`、`pbr` + `luci-app-pbr`、`ttyd` + `luci-app-ttyd`、`vlmcsd` + `luci-app-vlmcsd`、`etherwake` + `luci-app-wol`、`luci-proto-wireguard`、`luci-proto-gre`、`kmod-gre` / `kmod-gre6`、`kmod-nft-queue`、`luci-app-filemanager`。
 
+RTL9617C 业务插件默认已开：
+
+- `luci-app-rtl9617c-iptv-v2`：IPTV v2 融合控制中心，依赖自动带入 `rtl9617c-iptv-msd`、`rtl9617c-iptv-m2u-joiner`、`rtp2httpd`、`msd_lite`、`udpxy`、`omcproxy`。
+- `luci-app-rtl9617c-multiwan`：多宽带业务总控、端口/VLAN 绑定与策略分流，依赖自动带入 `kmod-macvlan`。
+- 两个插件的中文包是包内手写的，不走 `luci.mk` 的 `LUCI_LANG_zh_Hans` 默认规则，因此显式写了 `luci-i18n-*-zh-cn`。
+
 > 需要把全量 `.apk` 打包成 zip 时，把 `build.yml` 里 `PACKAGE_ZIP` 改成 `'true'`。
 
 ## 目录结构
