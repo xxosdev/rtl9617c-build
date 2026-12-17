@@ -18,17 +18,20 @@
 | 天邑 TYFZA1 4GE | `tyfza1-4ge` | `tianyi_tyfza1_4ge` | Wi-Fi 6 WFO + FXS + FTTR |
 | 天邑 TYFZA1 2.5G ASIC | `tyfza1-2p5g-asic` | `tianyi_tyfza1_2p5g_asic` | Wi-Fi 6 WFO + FXS + FTTR |
 | 天邑 TYFZA1 4GE ASIC | `tyfza1-4ge-asic` | `tianyi_tyfza1_4ge_asic` | Wi-Fi 6 WFO + FXS + FTTR |
-| 友华 PT1570-H10-CU 2.5G | `pt1570-h10-cu` | `youhua_pt1570_h10_cu_2p5g` | Wi-Fi + FXS |
+| 友华 PT1570-H10-CU 2.5G | `pt1570-h10-cu` | `youhua_pt1570_h10_cu_2p5g` | Wi-Fi + FXS（联通变体） |
+| 友华 PT1570-H10-CT 2.5G | `pt1570-h10-ct` | `youhua_pt1570_h10_ct_2p5g` | Wi-Fi + FXS（电信变体） |
 | 友华 PT1570-R10 4GE | `pt1570-r10` | `youhua_pt1570_r10_4ge` | Wi-Fi，无 FXS |
 | 天邑 TYFCA1 2.5G | `tyfca1-2p5g` | `tianyi_tyfca1_2p5g` | Wi-Fi；无 FXS/FTTR/USB |
-| 友华 PT1500-H10 2.5G | `pt1500-h10` | `youhua_pt1500_h10_2p5g` | 带 FXS 电话口 |
-| 友华 PT1500-H01 2.5G | `pt1500-h01` | `youhua_pt1500_h01_2p5g` | 无电话口 |
+| 友华 PT1500-H10 2.5G | `pt1500-h10` | `youhua_pt1500_h10_2p5g` | 无 Wi-Fi，带 FXS 电话口 |
+| 友华 PT1500-H01 2.5G | `pt1500-h01` | `youhua_pt1500_h01_2p5g` | 无 Wi-Fi，无电话口 |
+
+PT1570-H10 分为 CU / CT 两个硬件变体，两个都带 Wi-Fi + FXS；PT1500-H10 / H01 是另一款无 Wi-Fi 机型。
 
 TYFZA1 四个变体默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`、`luci-i18n-fttr-zh-cn`、`kmod-tyfza1-cane-fpga`，以及 `autocore`、`squashfs-tools-unsquashfs`。
 
-分组：`pt1500` = H10 + H01，`pt1570` = H10-CU + R10，`tyfza1-family` = 四个 TYFZA1 变体，`tyfca1` = TYFCA1，`wifi` = 所有带 WiFi 的机型，`fxs` = 所有带 FXS 的机型，`all` = 全部 9 款。
+分组：`pt1500` = H10 + H01，`pt1570` = H10-CU + H10-CT + R10，`pt1570-h10` = H10-CU + H10-CT，`tyfza1-family` = 四个 TYFZA1 变体，`tyfca1` = TYFCA1，`wifi` = 所有带 WiFi 的机型，`fxs` = 所有带 FXS 的机型，`all` = 全部 10 款。
 
-USB 网络共享（Android RNDIS / CDC-ECM / CDC-NCM）只加到有 USB host 的机型：PT1570-H10-CU、PT1570-R10 和四个 TYFZA1。PT1500 / TYFCA1 没有 USB 节点，不添加。
+USB 网络共享（Android RNDIS / CDC-ECM / CDC-NCM）只加到有 USB host 的机型：PT1570-H10-CU、PT1570-H10-CT、PT1570-R10 和四个 TYFZA1。PT1500 / TYFCA1 没有 USB 节点，不添加。
 
 ## 快速开始
 
@@ -62,7 +65,7 @@ USB 网络共享（Android RNDIS / CDC-ECM / CDC-NCM）只加到有 USB host 的
 | `use_ccache` | 启用 ccache 缓存 | `false` |
 | `ssh` | 开启 SSH 调试（仅仓库所有者） | `false` |
 
-`device` 示例：`tyfza1`（默认主用）、`tyfza1-family`、`tyfca1-2p5g`、`pt1570`、`wifi`、`fxs`、`all`、`pt1500-h10,tyfza1`。
+`device` 示例：`tyfza1`（默认主用）、`tyfza1-family`、`tyfca1-2p5g`、`pt1570`、`pt1570-h10`、`wifi`、`fxs`、`all`、`pt1500-h10,tyfza1`。
 
 ## 产物命名
 
@@ -86,7 +89,7 @@ USB 网络共享（Android RNDIS / CDC-ECM / CDC-NCM）只加到有 USB host 的
 
 共享包放在 `configs/devices/tyfza1-common.config`（WiFi + FXS + FTTR），各变体通过 `devices/<id>.conf` 里的 `COMMON_CONFIG` 引入。
 
-- `device=tyfza1` 只选 2.5G；`device=tyfza1-family` 选全部 4 个；`device=all` 选 9 款。
+- `device=tyfza1` 只选 2.5G；`device=tyfza1-family` 选全部 4 个；`device=all` 选 10 款。
 - 以后上游再加变体：加 `devices/tyfza1-xxx.conf` + `configs/devices/tyfza1-xxx.config`，`COMMON_CONFIG` 指共享配置即可，不改 workflow。
 
 TYFCA1 是独立的 WiFi-only 机型，共享包在 `configs/devices/tyfca1-common.config`，没有 FXS/FTTR/USB。

@@ -28,7 +28,7 @@ COMMON_CONFIG=configs/devices/tyfza1-common.config
 - `device=tyfza1`：只选 2.5G（设备 ID 优先于同名分组）。
 - `device=tyfza1-4ge` / `tyfza1-2p5g-asic` / `tyfza1-4ge-asic`：单个变体。
 - `device=tyfza1-family`：四个 TYFZA1 变体全选。
-- `device=all`：9 款机型全选（含 TYFCA1）。
+- `device=all`：10 款机型全选（含 TYFCA1 和 PT1570-H10-CT）。
 
 ## TYFCA1 2.5G
 
@@ -41,6 +41,38 @@ COMMON_CONFIG=configs/devices/tyfza1-common.config
 
 `configs/devices/tyfca1-2p5g.config` 只保留注释；上游 `DEVICE_PACKAGES` 已经带
 `RTL9617C_COMMON_PACKAGES + RTL9617C_WIFI_PACKAGES`。
+
+## PT1570-H10 CU / CT
+
+上游 `1a99498`（2026-12-12）把 PT1570-H10 拆成 CU 和 CT 两个变体，共用
+`rtl9617c-pt1570-h10.dtsi`：
+
+| Device ID | Profile | DTS | 变体 | WiFi | FXS |
+|---|---|---|---|---|---|
+| `pt1570-h10-cu` | `youhua_pt1570_h10_cu_2p5g` | `rtl9617c-pt1570-h10-cu` | 联通 CU | ✅ | ✅ |
+| `pt1570-h10-ct` | `youhua_pt1570_h10_ct_2p5g` | `rtl9617c-pt1570-h10-ct` | 电信 CT | ✅ | ✅ |
+
+两个变体都使用：
+
+```text
+configs/devices/pt1570-common.config
+```
+
+差异只在 DTS/面板 IO：
+
+- CT 没有 LED-toggle / WiFi 侧键（未焊接 GPIO 开机为低，绑定 `GPIO_ACTIVE_LOW`
+  会误触发 failsafe）
+- CT 没有 USB LED、没有 CPU thermal deviation
+- CT 使用 2.4G 上的单个合并 WiFi LED（`realtek,shared-led`）；CU 是独立 5G/2.4G LED
+- SoC、2.5G + 3×GE、双频 WiFi 6、Le964x FXS、64 KiB NVMEM 相同
+
+选择器：
+
+- `device=pt1570-h10`：CU + CT 两个变体一起编
+- `device=pt1570-h10-cu` / `pt1570-h10-ct`：单个变体
+- `device=pt1570`：CU + CT + R10
+
+注意：`pt1500-h10` / `pt1500-h01` 是 PT1500 系列，源码本身没有 WiFi，不是 PT1570。
 
 ## 新增一个变体
 
