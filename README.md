@@ -33,7 +33,7 @@ TYFZA1 四个变体默认包含 FTTR 组件：`openwrt-fttr`、`luci-app-fttr`�
 
 USB 网络共享（Android RNDIS / CDC-ECM / CDC-NCM）只加到有 USB host 的机型：PT1570-H10-CU、PT1570-H10-CT、PT1570-R10 和四个 TYFZA1。PT1500 / TYFCA1 没有 USB 节点，不添加。
 
-同一批 USB 机型还加了 USB 存储内核驱动：`kmod-usb-storage`、`kmod-usb-storage-uas`、`kmod-fs-ext4`、`kmod-fs-exfat`、`kmod-fs-ntfs3`、`kmod-fs-vfat`、`kmod-nls-utf8`、`kmod-nls-cp437`、`kmod-nls-iso8859-1`。不含 `block-mount` 和格式化/修复工具（需要时自行用 `extra_packages` 加）。
+同一批 USB 机型还加了 USB 存储内核驱动：`kmod-usb-storage`、`kmod-usb-storage-uas`、`kmod-fs-ext4`、`kmod-fs-exfat`、`kmod-fs-ntfs3`、`kmod-fs-vfat`、`kmod-nls-utf8`、`kmod-nls-cp437`、`kmod-nls-iso8859-1`，以及 `block-mount`（挂载点/开机/热插拔挂载管理）。不含格式化/修复工具（需要时自行用 `extra_packages` 加）。
 
 ## 快速开始
 
