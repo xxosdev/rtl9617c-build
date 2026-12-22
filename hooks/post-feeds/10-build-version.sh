@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Append a build stamp to the firmware version strings shown by LuCI.
-# LuCI's status overview renders system.board.release.description, which comes
-# from /etc/openwrt_release (DISTRIB_DESCRIPTION) and /etc/os-release
-# (OPENWRT_RELEASE). Both templates are patched before base-files is built.
+# Append a build stamp to the LuCI status overview Firmware Version line.
 set -euo pipefail
 
 ROOT="${WRT_DIR:?}"
@@ -14,47 +11,47 @@ fi
 
 SHORT_COMMIT="${COMMIT:0:7}"
 BUILD_DATE="${BUILD_DATE:-$(TZ=Asia/Shanghai date +%Y.%m.%d)}"
-STAMP="Build ${BUILD_DATE}-${SHORT_COMMIT} by Xx"
+STAMP="Build ${BUILD_DATE}-${SHORT_COMMIT}"
+AUTHOR_URL="${AUTHOR_URL:-https://github.com/xxosdev}"
 
-python3 - "$ROOT" "$STAMP" <<'PY'
+SYS_JS=$(find "$ROOT/feeds" "$ROOT/package" -type f -path '*/status/include/10_system.js' 2>/dev/null | head -n 1 || true)
+[ -n "$SYS_JS" ] || { echo "::error::10_system.js not found" >&2; exit 1; }
+
+python3 - "$SYS_JS" "$STAMP" "$AUTHOR_URL" <<'PY'
 import pathlib
 import sys
 
-root = pathlib.Path(sys.argv[1])
+path = pathlib.Path(sys.argv[1])
 stamp = sys.argv[2]
-targets = {
-    "package/base-files/files/etc/os-release": ('OPENWRT_RELEASE="', '"'),
-    "package/base-files/files/etc/openwrt_release": ("DISTRIB_DESCRIPTION='", "'"),
-}
+url = sys.argv[3]
 
-patched = 0
-for rel, (prefix, quote) in targets.items():
-    path = root / rel
-    if not path.exists():
-        print(f"::warning::missing template: {rel}")
-        continue
-
-    lines = path.read_text().splitlines()
-    found = False
-    out = []
-    for line in lines:
-        if line.startswith(prefix) and line.endswith(quote):
-            body = line[len(prefix):-len(quote)]
-            if stamp not in body:
-                line = f"{prefix}{body} {stamp}{quote}"
+lines = path.read_text().splitlines()
+found = False
+out = []
+for line in lines:
+    if "_('Firmware Version')" in line:
+        indent = line[:len(line) - len(line.lstrip())]
+        if "E('span'" in line and stamp in line:
+            out.append(line)
             found = True
+            continue
+        replacement = (
+            f"{indent}_('Firmware Version'), E('span', {{}}, ["
+            f"(L.isObject(boardinfo.release) ? boardinfo.release.description + ' / ' : '') + "
+            f"(luciversion || '') + ' {stamp} by ', "
+            f"E('a', {{ 'href': '{url}', 'target': '_blank', 'rel': 'noopener' }}, 'Xx')"
+            f"]),"
+        )
+        out.append(replacement)
+        found = True
+    else:
         out.append(line)
 
-    if not found:
-        print(f"::warning::target line not found in {rel}")
-        continue
-
-    path.write_text("\n".join(out) + "\n")
-    patched += 1
-
-if patched == 0:
-    print("::error::no firmware version template was patched", file=sys.stderr)
+if not found:
+    print("::error::Firmware Version line not found in 10_system.js", file=sys.stderr)
     sys.exit(1)
+
+path.write_text("\n".join(out) + "\n")
 PY
 
-echo "build stamp: ${STAMP}"
+echo "build stamp: ${STAMP} by Xx"
