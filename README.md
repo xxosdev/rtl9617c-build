@@ -125,7 +125,7 @@ TYFCA1 是独立的 WiFi-only 机型，共享包在 `configs/devices/tyfca1-comm
 
 版本在 `plugins/luci-app-passwall2.sh`、`plugins/easytier-noweb.sh` 和 `plugins/plugins.conf` 里固定。PassWall2 的透明代理依赖（`dnsmasq-full`、`chinadns-ng`、`ipset` 等）没有自动选中；需要时用 `extra_packages` 加。
 
-常用网络/共享包默认已开：`miniupnpd` + `luci-app-upnp`、`samba4-server` + `luci-app-samba4` + `wsdd2`、`pbr` + `luci-app-pbr`、`ttyd` + `luci-app-ttyd`、`vlmcsd` + `luci-app-vlmcsd`、`etherwake` + `luci-app-wol`、`luci-proto-wireguard`、`luci-proto-gre`、`kmod-gre` / `kmod-gre6`、`kmod-nft-queue`、`luci-app-filemanager`。
+常用网络/共享包默认已开：`miniupnpd` + `luci-app-upnp`、`samba4-server` + `luci-app-samba4` + `wsdd2`、`pbr` + `luci-app-pbr`、`ttyd` + `luci-app-ttyd`、`vlmcsd` + `luci-app-vlmcsd`、`etherwake` + `luci-app-wol`、`luci-proto-wireguard`、`luci-proto-gre`、`kmod-gre` / `kmod-gre6`、`kmod-nft-queue`、`luci-app-filemanager`、`kmod-sched-bpf` / `kmod-veth`（honk 内核依赖）。
 
 RTL9617C 业务插件默认已开：
 
