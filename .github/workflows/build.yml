@@ -354,8 +354,9 @@ jobs:
 
       - name: Save dl cache
         if: >-
-          always()
+          success()
           && env.BUILD_MODE == 'firmware'
+          && steps.build.outcome == 'success'
           && steps.dl-restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         continue-on-error: true

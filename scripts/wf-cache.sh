@@ -86,6 +86,13 @@ cache_prepare() {
     rm -rf "$ROOT"/build_dir/toolchain-* "$ROOT"/staging_dir/toolchain-*
   fi
 
+  # A cached Go module tree under dl/ can be left incomplete after an
+  # interrupted or failed build. Drop it so Go re-downloads a consistent set.
+  if [ -d "$ROOT/dl/go-mod-cache" ]; then
+    log "resetting Go module cache"
+    rm -rf "$ROOT/dl/go-mod-cache"
+  fi
+
   mkdir -p "$ROOT/tmp"
   echo 1 > "$ROOT/tmp/.build"
   log "cache prepared"
