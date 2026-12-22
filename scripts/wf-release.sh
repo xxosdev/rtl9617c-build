@@ -19,6 +19,16 @@ TAG="${DEVICE_ID}-${SOURCE_SLUG}-$(date +%Y%m%d-%H%M%S)"
 TAG=$(printf '%s' "$TAG" | tr -c 'A-Za-z0-9._-' '-')
 BODY="$GITHUB_WORKSPACE/out/release.txt"
 
+PACKAGES_COMMIT="${PACKAGES_COMMIT:-}"
+if [ -z "$PACKAGES_COMMIT" ] && [ -f "$ROOT/.packages_commit" ]; then
+  PACKAGES_COMMIT=$(cat "$ROOT/.packages_commit")
+fi
+if [ -n "${PACKAGES_REPO:-}" ]; then
+  PACKAGES_LABEL="${PACKAGES_REPO}@main"
+else
+  PACKAGES_LABEL="source-default"
+fi
+
 {
   echo "## RTL9617C Firmware"
   echo
@@ -27,7 +37,9 @@ BODY="$GITHUB_WORKSPACE/out/release.txt"
   echo "| Device | \`${DEVICE_ID}\` (${DEVICE_LABEL:-}) |"
   echo "| Profile | \`${PROFILE}\` |"
   echo "| Source | \`${SOURCE_REPO:-}\`@\`${SOURCE_REF:-}\` |"
-  echo "| Commit | \`${SOURCE_COMMIT:-}\` |"
+  echo "| Source Commit | \`${SOURCE_COMMIT:-}\` |"
+  echo "| Packages | \`${PACKAGES_LABEL}\` |"
+  echo "| Packages Commit | \`${PACKAGES_COMMIT:-unknown}\` |"
   echo "| Built | $(date '+%Y-%m-%d %H:%M:%S %Z') |"
   echo
   echo "### SHA256"

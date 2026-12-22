@@ -40,7 +40,7 @@ on:
         description: 'Device: all / group / id / comma list'
         required: true
         type: string
-        default: 'tyfza1'
+        default: 'all'
       mode:
         description: 'firmware / validate / toolchain'
         required: true
@@ -109,7 +109,7 @@ on:
       device:
         type: string
         required: false
-        default: tyfza1
+        default: all
       mode:
         type: string
         required: false
@@ -499,6 +499,91 @@ jobs:
       - name: Cache stats
         if: always()
         run: bash scripts/wf-cache.sh stats "$WRT_DIR" || true
+
+  bundle:
+    name: Bundle all firmware
+    needs: [resolve, build]
+    if: >-
+      inputs.mode == 'firmware'
+      && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout build assets
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Download firmware artifacts
+        uses: actions/download-artifact@v5
+        with:
+          pattern: firmware-*-${{ github.run_id }}
+          path: bundle
+
+      - name: Create all-in-one zip
+        id: bundle
+        env:
+          RESOLVE_DEVICES: ${{ needs.resolve.outputs.devices }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          {
+            echo "Run: ${GITHUB_RUN_ID}"
+            echo "Source: ${{ needs.resolve.outputs.source_repo }}@${{ needs.resolve.outputs.source_ref }}"
+            echo "Devices: ${RESOLVE_DEVICES}"
+          } > bundle/build-info.txt
+          ZIP="firmware-all-${GITHUB_RUN_ID}.zip"
+          (cd bundle && zip -r "../${ZIP}" .)
+          SOURCE_SLUG=$(printf '%s' "${{ needs.resolve.outputs.source_repo }}" | tr '/ ' '--')
+          TAG="all-${SOURCE_SLUG}-$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)"
+          {
+            echo "## RTL9617C Firmware Bundle"
+            echo
+            echo "| Item | Value |"
+            echo "| --- | --- |"
+            echo "| Source | \`${{ needs.resolve.outputs.source_repo }}@${{ needs.resolve.outputs.source_ref }}\` |"
+            echo "| Devices | \`${{ needs.resolve.outputs.count }}\` |"
+            echo "| Run | \`${GITHUB_RUN_ID}\` |"
+            echo "| Built | $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S %Z') |"
+            echo
+            echo "> Contains one directory per built device. Flash the matching device image."
+          } > out/bundle-release.txt
+          echo "zip=${ZIP}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "body=out/bundle-release.txt" >> "$GITHUB_OUTPUT"
+          ls -lh "$ZIP"
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: firmware-all-${{ github.run_id }}
+          path: ${{ steps.bundle.outputs.zip }}
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Publish bundle release
+        if: inputs.upload_release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.bundle.outputs.tag }}
+          name: RTL9617C firmware bundle ${{ steps.bundle.outputs.tag }}
+          body_path: ${{ steps.bundle.outputs.body }}
+          make_latest: false
+          fail_on_unmatched_files: false
+          files: ${{ steps.bundle.outputs.zip }}
+
+      - name: Delete old bundle releases
+        if: inputs.upload_release
+        uses: dev-drprasad/delete-older-releases@v0.3.4
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          keep_latest: 10
+          delete_tags: true
+          delete_tag_pattern: '^all-'
 
   cache-rollover:
     name: Roll caches

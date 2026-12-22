@@ -14,7 +14,7 @@
 
 | 机型 | Device ID | Profile | 说明 |
 |---|---|---|---|
-| 天邑 TYFZA1 2.5G | `tyfza1` | `tianyi_tyfza1_2p5g` | **默认主用**，Wi-Fi 6 WFO + FXS + FTTR |
+| 天邑 TYFZA1 2.5G | `tyfza1` | `tianyi_tyfza1_2p5g` | **主力机型**，Wi-Fi 6 WFO + FXS + FTTR |
 | 天邑 TYFZA1 4GE | `tyfza1-4ge` | `tianyi_tyfza1_4ge` | Wi-Fi 6 WFO + FXS + FTTR |
 | 天邑 TYFZA1 2.5G ASIC | `tyfza1-2p5g-asic` | `tianyi_tyfza1_2p5g_asic` | Wi-Fi 6 WFO + FXS + FTTR |
 | 天邑 TYFZA1 4GE ASIC | `tyfza1-4ge-asic` | `tianyi_tyfza1_4ge_asic` | Wi-Fi 6 WFO + FXS + FTTR |
@@ -57,7 +57,7 @@ USB 网络共享（Android RNDIS / CDC-ECM / CDC-NCM）只加到有 USB host 的
 | `source_ref` | 分支 / Tag / SHA | `master` |
 | `packages_source` | `fork` / `upstream` / `source-default` / `custom` | `fork` |
 | `packages_repo` | `packages_source=custom` 时的 `owner/repo` | 空 |
-| `device` | `all` / 分组 / 单机型 / 逗号组合 | `tyfza1` |
+| `device` | `all` / 分组 / 单机型 / 逗号组合 | `all` |
 | `mode` | `firmware` / `validate` / `toolchain` | `firmware` |
 | `plugins_mode` | `manifest` / `none` | `manifest` |
 | `extra_packages` | 额外包，空格分隔；`-pkg` 表示关闭 | 空 |
@@ -67,7 +67,7 @@ USB 网络共享（Android RNDIS / CDC-ECM / CDC-NCM）只加到有 USB host 的
 | `use_ccache` | 启用 ccache 缓存 | `false` |
 | `ssh` | 开启 SSH 调试（仅仓库所有者） | `false` |
 
-`device` 示例：`tyfza1`（默认主用）、`tyfza1-family`、`tyfca1-2p5g`、`pt1570`、`pt1570-h10`、`wifi`、`fxs`、`all`、`pt1500-h10,tyfza1`。
+`device` 示例：`all`（默认）、`tyfza1`（主力机型）、`tyfza1-family`、`tyfca1-2p5g`、`pt1570`、`pt1570-h10`、`wifi`、`fxs`、`pt1500-h10,tyfza1`。
 
 ## 产物命名
 
@@ -79,6 +79,16 @@ USB 网络共享（Android RNDIS / CDC-ECM / CDC-NCM）只加到有 USB host 的
 
 例如 `tianyi_tyfza1_2p5g-20261205-sysupgrade.itb`、
 `youhua_pt1500_h10_2p5g-20261205-sysupgrade.itb`。
+
+LuCI 概览页的 Firmware Version 会追加构建标识：
+
+```text
+ImmortalWrt SNAPSHOT r0-683c49d Build 2026.12.22-683c49d by Xx / LuCI ...
+```
+
+格式是 `Build <YYYY.MM.DD>-<源码 commit 前 7 位> by Xx`，日期按 Asia/Shanghai 计算，由 `hooks/post-feeds/10-build-version.sh` 写入 `/etc/openwrt_release` 和 `/etc/os-release`。
+
+Release 页面的信息表包含 `Source Commit`、`Packages`、`Packages Commit`。每次 firmware 构建还会在 `bundle` job 里把所有机型的固件打成一个 `firmware-all-<run_id>.zip`：既上传为 Artifact，也会发布一个 `all-...` Release（`upload_release=true` 时），里面按机型分目录。
 
 ## tyfza1 四个变体
 

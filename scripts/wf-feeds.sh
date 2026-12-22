@@ -52,6 +52,16 @@ find feeds/luci -type d -name 'luci-app-fwknopd' -exec rm -rf {} + 2>/dev/null |
 log "feeds install -a"
 ./scripts/feeds install -a
 
+# Record the exact rtl9617c-packages commit for release metadata.
+if [ -d feeds/rtl9617c/.git ]; then
+  PACKAGES_COMMIT=$(git -C feeds/rtl9617c rev-parse HEAD)
+  env_emit PACKAGES_COMMIT "$PACKAGES_COMMIT"
+  printf '%s\n' "$PACKAGES_COMMIT" > "$ROOT/.packages_commit"
+  log "packages commit: ${PACKAGES_COMMIT}"
+else
+  warn "feeds/rtl9617c is not a git checkout; packages commit unknown"
+fi
+
 # rpcd exec plugins and ucode files must be executable.
 chmod -R go-w feeds/luci feeds/packages 2>/dev/null || true
 find feeds/luci -path '*/root/usr/share/rpcd/ucode/*' -type f -exec chmod 0755 {} + 2>/dev/null || true
