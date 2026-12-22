@@ -133,6 +133,18 @@ if grep -qx 'CONFIG_PACKAGE_luci-app-rtl9617c-multiwan=y' "$ROOT/.config"; then
   log "Multi-WAN assets OK"
 fi
 
+BUILD_DATE="${BUILD_DATE:-$(TZ=Asia/Shanghai date +%Y.%m.%d)}"
+SHORT_COMMIT="${SOURCE_COMMIT:-}"
+[ -n "$SHORT_COMMIT" ] || die "SOURCE_COMMIT is not set"
+SHORT_COMMIT="${SHORT_COMMIT:0:7}"
+BUILD_STAMP="Build ${BUILD_DATE}-${SHORT_COMMIT} by Xx"
+for f in usr/lib/os-release etc/openwrt_release; do
+  [ -f "$ROOTFS/$f" ] || die "missing rootfs file: $f"
+  grep -q "$BUILD_STAMP" "$ROOTFS/$f" \
+    || die "build stamp missing from rootfs $f: $BUILD_STAMP"
+done
+log "build stamp OK: ${BUILD_STAMP}"
+
 if [ -d "$ROOTFS/lib/modules" ]; then
   count=$(find "$ROOTFS/lib/modules" -type f -name '*.ko*' 2>/dev/null | wc -l)
   log "kernel modules: ${count}"
