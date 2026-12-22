@@ -83,10 +83,10 @@ USB 网络共享（Android RNDIS / CDC-ECM / CDC-NCM）只加到有 USB host 的
 LuCI 概览页的 Firmware Version 会追加构建标识：
 
 ```text
-ImmortalWrt SNAPSHOT r0-683c49d Build 2026.12.22-683c49d by Xx / LuCI ...
+ImmortalWrt SNAPSHOT r0-683c49d / LuCI (HEAD detached at 6839c87) branch 26.328.10257~r10-35732 Build 2026.12.22-683c49d by Xx
 ```
 
-格式是 `Build <YYYY.MM.DD>-<源码 commit 前 7 位> by Xx`，日期按 Asia/Shanghai 计算，由 `hooks/post-feeds/10-build-version.sh` 修改 LuCI 的 `status/include/10_system.js` 前端注入；`Xx` 链接到 `https://github.com/xxosdev`。
+格式是 `Build <YYYY.MM.DD>-<源码 commit 前 7 位> by Xx`，日期按 Asia/Shanghai 计算，由 `hooks/post-feeds/10-build-version.sh` 修改 LuCI 的 `status/include/10_system.js` 前端注入；`Xx` 为纯文本。
 
 Release 页面的信息表包含 `Source Commit`、`Packages`、`Packages Commit`。每次 firmware 构建还会在 `bundle` job 里把所有机型的固件打成一个 `firmware-all-<run_id>.zip`：既上传为 Artifact，也会发布一个 `all-...` Release（`upload_release=true` 时），里面按机型分目录。
 
