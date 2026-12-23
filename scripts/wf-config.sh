@@ -96,6 +96,14 @@ for p in ${COMMON_KEY_PACKAGES:-} ${KEY_PACKAGES:-}; do
   log "OK package: $p"
 done
 
+for sym in CONFIG_KERNEL_DEBUG_INFO CONFIG_KERNEL_DEBUG_INFO_BTF; do
+  grep -qx "${sym}=y" .config \
+    || die "kernel config not enabled: ${sym}"
+done
+grep -qx '# CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set' .config \
+  || die "kernel config must be disabled: CONFIG_KERNEL_DEBUG_INFO_REDUCED"
+log "kernel BTF config OK"
+
 for p in ${FORBIDDEN_PACKAGES:-}; do
   if grep -qE "^CONFIG_PACKAGE_${p}=(y|m)$" .config; then
     die "forbidden package enabled: ${p}"
