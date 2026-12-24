@@ -104,6 +104,14 @@ grep -qx '# CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set' .config \
   || die "kernel config must be disabled: CONFIG_KERNEL_DEBUG_INFO_REDUCED"
 log "kernel BTF config OK"
 
+for sym in CONFIG_ZMESH_BUILD_FULL CONFIG_ZMESH_ENABLE_DLOPEN CONFIG_ZMESH_AGENT_MOD_ZWRT; do
+  grep -qx "${sym}=y" .config \
+    || die "ZMesh config not enabled: ${sym}"
+done
+grep -qx '# CONFIG_ZMESH_AGENT_MOD_QWRT is not set' .config \
+  || die "ZMesh config must be disabled: CONFIG_ZMESH_AGENT_MOD_QWRT"
+log "ZMesh config OK"
+
 for p in ${FORBIDDEN_PACKAGES:-}; do
   if grep -qE "^CONFIG_PACKAGE_${p}=(y|m)$" .config; then
     die "forbidden package enabled: ${p}"

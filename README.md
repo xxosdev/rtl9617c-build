@@ -122,6 +122,11 @@ TYFCA1 是独立的 WiFi-only 机型，共享包在 `configs/devices/tyfca1-comm
 - **Lumen**：`luci-app-lumen`，纯 C 边缘网关（DDNS / ACME / 反代 / 端口转发）。
 - **XxStyle**：四件套 `luci-theme-xxstyle`、`luci-app-xxstyle`、`xxstyle-data`、`xxstyle-stun`。
   - 首次启动会把默认 LuCI 主题切到 XxStyle；只强制一次，之后手动切换的主题会保留。
+- **ZMesh**：全机型启用（无 Wi-Fi 机型也可作为纯主控），协议源码不做本地修改。
+  - 包：`zmeshd`、`zmeshd-ir`、`zmesh-ctl`、`luci-app-zmesh`、`zmesh-agent`，依赖 `ip-bridge`、`rpcd-mod-ucode`。
+  - `xxosdev/zmesh` 固定 `4a84313c87c1f824418e927561188ee29e909e30`，`xxosdev/zmesh-agent` 固定 `aa90ef09e730b22ee92ce7ad6ee6135744c1143c`。
+  - 默认 `/etc/config/zmesh`：`enabled '0'`、`mobility_domain '5878'`、`mesh_id 'XxMesh-11S-BACKHAUL'`。
+  - `CONFIG_ZMESH_BUILD_FULL=y` 内置 8 个协议模块（`easymesh`、`tplink_tpds`、`zte_oem`、`zml2`、`zmesh_ext`、`owrt_ubus`、`aimesh`、`xxeasymesh`）；`zmesh-ctl` 实际路径为 `/usr/bin/zmesh-ctl`。
 
 版本在 `plugins/luci-app-passwall2.sh`、`plugins/easytier-noweb.sh` 和 `plugins/plugins.conf` 里固定。PassWall2 的透明代理依赖（`dnsmasq-full`、`chinadns-ng`、`ipset` 等）没有自动选中；需要时用 `extra_packages` 加。
 

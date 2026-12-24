@@ -59,7 +59,16 @@ while IFS='|' read -r name repo branch subdir enabled devices; do
 
   log "plugin: $name ($repo@$branch)"
   tmp=$(mktemp -d)
-  if ! git clone --depth=1 -b "$branch" "$repo" "$tmp/src"; then
+  if [[ "$branch" =~ ^[0-9a-fA-F]{40}$ ]]; then
+    # A full commit SHA cannot be used with `git clone -b`; fetch it directly.
+    if ! { git -C "$tmp" init -q src \
+      && git -C "$tmp/src" remote add origin "$repo" \
+      && git -C "$tmp/src" fetch --depth=1 origin "$branch" \
+      && git -C "$tmp/src" checkout -q FETCH_HEAD; }; then
+      rm -rf "$tmp"
+      die "failed to fetch plugin: $repo@$branch"
+    fi
+  elif ! git clone --depth=1 -b "$branch" "$repo" "$tmp/src"; then
     rm -rf "$tmp"
     die "failed to clone plugin: $repo@$branch"
   fi

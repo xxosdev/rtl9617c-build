@@ -133,6 +133,55 @@ if grep -qx 'CONFIG_PACKAGE_luci-app-rtl9617c-multiwan=y' "$ROOT/.config"; then
   log "Multi-WAN assets OK"
 fi
 
+if grep -qx 'CONFIG_PACKAGE_luci-app-zmesh=y' "$ROOT/.config"; then
+  for f in usr/sbin/zmeshd usr/sbin/zmesh-upgrade usr/bin/zmesh-ctl \
+           usr/sbin/zmesh-agent \
+           etc/config/zmesh etc/init.d/zmeshd etc/init.d/zmesh-agent \
+           etc/hotplug.d/button/50-zmesh-wps etc/uci-defaults/90-zmesh-migrate \
+           lib/upgrade/keep.d/zmeshd \
+           usr/lib/libzmeshd_ir.so \
+           usr/libexec/zmesh/sync-local-wifi \
+           usr/libexec/zmesh/hooks.d/roam.d/10-bridge-fdb.sh \
+           usr/share/rpcd/ucode/luci.zmesh \
+           usr/share/luci/menu.d/luci-app-zmesh.json \
+           usr/share/rpcd/acl.d/luci-app-zmesh.json \
+           www/cgi-bin/zmesh-fw \
+           www/luci-static/resources/view/zmesh/overview.js \
+           www/luci-static/resources/view/zmesh/nodes.js \
+           www/luci-static/resources/view/zmesh/quick.js \
+           www/luci-static/resources/view/zmesh/advanced.js \
+           www/luci-static/resources/zmesh/api.js \
+           www/luci-static/resources/zmesh/zmesh.css; do
+    [ -f "$ROOTFS/$f" ] || die "ZMesh asset missing from rootfs: $f"
+  done
+  [ -d "$ROOTFS/usr/share/zmesh/profiles" ] \
+    || die "ZMesh profiles directory missing from rootfs"
+  for f in generic_openwrt.json mtk_mtwifi_generic.json qca_qsdk_generic.json \
+           qwrt_qcom_qsdk12.json qwrt_unified.json; do
+    [ -f "$ROOTFS/usr/share/zmesh/profiles/$f" ] \
+      || die "ZMesh profile missing from rootfs: $f"
+  done
+
+  ZMESH_CFG="$ROOTFS/etc/config/zmesh"
+  grep -q "option enabled '0'" "$ZMESH_CFG" \
+    || die "ZMesh default enabled must be 0"
+  grep -q "option mobility_domain '5878'" "$ZMESH_CFG" \
+    || die "ZMesh default mobility_domain must be 5878"
+  grep -q "option mesh_id 'XxMesh-11S-BACKHAUL'" "$ZMESH_CFG" \
+    || die "ZMesh default mesh_id must be XxMesh-11S-BACKHAUL"
+
+  for proto in easymesh tplink_tpds zte_oem zml2 zmesh_ext owrt_ubus aimesh xxeasymesh; do
+    grep -aq "$proto" "$ROOTFS/usr/lib/libzmeshd_ir.so" \
+      || die "ZMesh builtin protocol missing from libzmeshd_ir.so: $proto"
+  done
+
+  if find "$ROOTFS/etc" "$ROOTFS/usr" "$ROOTFS/www" \
+       \( -iname '*zmesh*telnet*' -o -iname '*zmesh*private*' \) 2>/dev/null | grep -q .; then
+    die "ZMesh telnet/private backend script present in rootfs"
+  fi
+  log "ZMesh assets/defaults/8 builtins OK"
+fi
+
 STAMP_DATE="${STAMP_DATE:-$(TZ=Asia/Shanghai date +%Y.%m.%d)}"
 SHORT_COMMIT="${SOURCE_COMMIT:-}"
 [ -n "$SHORT_COMMIT" ] || die "SOURCE_COMMIT is not set"
