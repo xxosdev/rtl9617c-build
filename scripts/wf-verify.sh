@@ -182,16 +182,19 @@ if grep -qx 'CONFIG_PACKAGE_luci-app-zmesh=y' "$ROOT/.config"; then
   log "ZMesh assets/defaults/8 builtins OK"
 fi
 
-STAMP_DATE="${STAMP_DATE:-$(TZ=Asia/Shanghai date +%Y.%m.%d)}"
 SHORT_COMMIT="${SOURCE_COMMIT:-}"
 [ -n "$SHORT_COMMIT" ] || die "SOURCE_COMMIT is not set"
 SHORT_COMMIT="${SHORT_COMMIT:0:7}"
-BUILD_STAMP="Build ${STAMP_DATE}-${SHORT_COMMIT} by"
+# The stamp date is generated when the build starts; a build that crosses
+# midnight Asia/Shanghai must still verify against the date written into the
+# rootfs, not the date at verification time.
+STAMP_RE="Build [0-9]{4}\.[0-9]{2}\.[0-9]{2}-${SHORT_COMMIT} by Xx"
 STATUS_JS="www/luci-static/resources/view/status/include/10_system.js"
 [ -f "$ROOTFS/$STATUS_JS" ] || die "missing rootfs file: $STATUS_JS"
-grep -q "$BUILD_STAMP" "$ROOTFS/$STATUS_JS" \
-  || die "build stamp missing from rootfs $STATUS_JS: $BUILD_STAMP"
-log "build stamp OK: ${BUILD_STAMP} Xx"
+grep -Eq "$STAMP_RE" "$ROOTFS/$STATUS_JS" \
+  || die "build stamp missing from rootfs $STATUS_JS: ${STAMP_RE}"
+STAMP_FOUND=$(grep -Eo "$STAMP_RE" "$ROOTFS/$STATUS_JS" | head -n 1 || true)
+log "build stamp OK: ${STAMP_FOUND}"
 
 if [ -d "$ROOTFS/lib/modules" ]; then
   count=$(find "$ROOTFS/lib/modules" -type f -name '*.ko*' 2>/dev/null | wc -l)
