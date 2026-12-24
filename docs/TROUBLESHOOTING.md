@@ -12,7 +12,7 @@
 ### `device profile not selected`
 
 `devices/<id>.conf` 的 `PROFILE` 与源码 image Makefile 不一致，或源码没有该
-机型。检查 `target/linux/rtl9617c/image/Makefile`。
+机型。检查 `target/linux/taurus/image/Makefile`。
 
 ### `key package not enabled`
 

@@ -1,6 +1,6 @@
 # 机型变体：TYFZA1 四个版本
 
-上游 `target/linux/rtl9617c/image/Makefile` 现在有 4 个 TYFZA1 profile：
+上游 `target/linux/taurus/image/Makefile` 现在有 4 个 TYFZA1 profile：
 
 | Device ID | Profile | DTS | 变体 | WiFi | FXS |
 |---|---|---|---|---|---|
@@ -85,7 +85,7 @@ DEVICE_ID=tyfza1-xxx
 DEVICE_LABEL="Tianyi TYFZA1 XXX"
 PROFILE=tianyi_tyfza1_xxx
 FIRMWARE_NAME=tianyi_tyfza1_xxx
-TARGET=rtl9617c
+TARGET=taurus
 SUBTARGET=generic
 DTS=rtl9617c-tianyi-tyfza1-xxx
 IMAGE=sysupgrade.itb

@@ -4,7 +4,7 @@
 
 ## 1. 确认源码支持
 
-在源码仓库的 `target/linux/rtl9617c/image/Makefile` 里找到：
+在源码仓库的 `target/linux/taurus/image/Makefile` 里找到：
 
 ```make
 define Device/my_device_profile
@@ -16,7 +16,7 @@ TARGET_DEVICES += my_device_profile
 记下：
 
 - `PROFILE`：`my_device_profile`
-- `DTS`：`rtl9617c-my-device`（对应 `target/linux/rtl9617c/dts/<DTS>.dts`）
+- `DTS`：`rtl9617c-my-device`（对应 `target/linux/taurus/dts/<DTS>.dts`）
 - `DEVICE_PACKAGES`：机型默认包
 
 ## 2. 新建 devices/my-device.conf
@@ -26,7 +26,7 @@ DEVICE_ID=my-device
 DEVICE_LABEL="Vendor Model 2.5G"
 PROFILE=my_device_profile
 FIRMWARE_NAME=my_device_profile
-TARGET=rtl9617c
+TARGET=taurus
 SUBTARGET=generic
 DTS=rtl9617c-my-device
 IMAGE=sysupgrade.itb
@@ -91,7 +91,7 @@ device=my-device
 `PROFILE` 与源码 image Makefile 不一致。注意大小写和下划线。
 
 **DTS 不存在**
-`DTS` 与 `target/linux/rtl9617c/dts/<DTS>.dts` 不一致。
+`DTS` 与 `target/linux/taurus/dts/<DTS>.dts` 不一致。
 
 **关键包没启用**
 feed 里没有该包，或依赖不满足被 defconfig 降级。看 `defconfig.log` 里的

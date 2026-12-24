@@ -62,7 +62,7 @@ build (per device)
 ## 4. 配置顺序
 
 空 `.config` 直接 `defconfig` 会选中默认 target（例如 `mediatek/filogic`），
-把无关包写成显式选择，后续切到 `rtl9617c` 时会互相覆盖。因此顺序固定为：
+把无关包写成显式选择，后续切到 `taurus` 时会互相覆盖。因此顺序固定为：
 
 1. `rm -f .config`
 2. 追加 `configs/common.config`
