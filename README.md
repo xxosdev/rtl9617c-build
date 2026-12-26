@@ -113,7 +113,7 @@ TYFCA1 是独立的 WiFi-only 机型，共享包在 `configs/devices/tyfca1-comm
 默认启用：
 
 - **PassWall2**：只编译 LuCI 壳子，不编译 Go 核心。构建时下载官方 arm64 二进制：
-  - Xray `v26.11.9` → `/usr/bin/xray`
+  - Xray `v26.12.22` → `/usr/bin/xray`
   - Geoview `0.2.9` → `/usr/bin/geoview`
   - `geoip.dat` / `geosite.dat` → `/usr/share/v2ray/`
 - **EasyTier**：`luci-app-easytier` 壳子 + `easytier-noweb` 核心，版本固定 `2.7.0`。

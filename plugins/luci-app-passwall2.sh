@@ -47,7 +47,7 @@ BIN_DIR="$WRT_DIR/files/usr/bin"
 DATA_DIR="$WRT_DIR/files/usr/share/v2ray"
 mkdir -p "$BIN_DIR" "$DATA_DIR"
 
-XRAY_VER="v26.11.9"
+XRAY_VER="v26.12.22"
 XRAY_URL="https://github.com/XTLS/Xray-core/releases/download/${XRAY_VER}/Xray-linux-arm64-v8a.zip"
 XRAY_DGST_URL="${XRAY_URL}.dgst"
 
