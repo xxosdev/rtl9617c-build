@@ -182,13 +182,10 @@ if grep -qx 'CONFIG_PACKAGE_luci-app-zmesh=y' "$ROOT/.config"; then
   log "ZMesh assets/defaults/8 builtins OK"
 fi
 
-SHORT_COMMIT="${SOURCE_COMMIT:-}"
-[ -n "$SHORT_COMMIT" ] || die "SOURCE_COMMIT is not set"
-SHORT_COMMIT="${SHORT_COMMIT:0:7}"
 # The stamp date is generated when the build starts; a build that crosses
 # midnight Asia/Shanghai must still verify against the date written into the
 # rootfs, not the date at verification time.
-STAMP_RE="Build [0-9]{4}\.[0-9]{2}\.[0-9]{2}-${SHORT_COMMIT} by Xx"
+STAMP_RE="Build R[0-9]{2}\.[0-9]{2}\.[0-9]{2} By Xx"
 STATUS_JS="www/luci-static/resources/view/status/include/10_system.js"
 [ -f "$ROOTFS/$STATUS_JS" ] || die "missing rootfs file: $STATUS_JS"
 grep -Eq "$STAMP_RE" "$ROOTFS/$STATUS_JS" \
